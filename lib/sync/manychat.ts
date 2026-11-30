@@ -84,7 +84,7 @@ export async function syncManychat(sb: SupabaseClient, dry = false): Promise<str
   }
   if (fallas.length && !ok) throw new Error(fallas[0]);
   const vinc = nuevos.vinculados.length ? `${dry ? 'vincularía' : 'vinculó'} ${nuevos.vinculados.length} comprador(es) nuevos: ${nuevos.vinculados.join(', ')}. ` : '';
-  const sinVinc = nuevos.sinEncontrar.length ? `Sin chat encontrado: ${nuevos.sinEncontrar.slice(0, 8).join(', ')}${nuevos.sinEncontrar.length > 8 ? '…' : ''}. ` : '';
+  const sinVinc = nuevos.sinEncontrar.length ? `Sin chat encontrado (${nuevos.sinEncontrar.length}): ${nuevos.sinEncontrar.join(', ')}. ` : '';
   return `${vinc}${sinVinc}${ok} contactos${fallas.length ? ` (${fallas.length} con error: ${fallas.slice(0, 2).join(' · ')})` : ''}`;
 }
 
@@ -104,9 +104,9 @@ export async function vincularCompradores(sb: SupabaseClient, dry = false): Prom
   const { data: conChat } = await sb.from('leads').select('manychat_url').not('manychat_url', 'is', null).limit(1);
   const pagina = /^https:\/\/app\.manychat\.com\/fb\d+/.exec(String(conChat?.[0]?.manychat_url ?? ''))?.[0];
   if (!pagina) return { vinculados: [], sinEncontrar: [] };
-  const leads: { id: string; nombre: string; email: string | null; instagram: string | null }[] = [];
+  const leads: { id: string; nombre: string; email: string | null; instagram: string | null; telefono: string | null }[] = [];
   for (let i = 0; i < ids.length; i += 200) {
-    const { data, error: e } = await sb.from('leads').select('id, nombre, email, instagram').in('id', ids.slice(i, i + 200)).is('manychat_url', null);
+    const { data, error: e } = await sb.from('leads').select('id, nombre, email, instagram, telefono').in('id', ids.slice(i, i + 200)).is('manychat_url', null);
     if (e) throw new Error(`leads: ${e.message}`);
     leads.push(...((data ?? []) as typeof leads));
   }
@@ -121,12 +121,24 @@ export async function vincularCompradores(sb: SupabaseClient, dry = false): Prom
       if (hall.length === 1) elegido = hall[0];
       await esperar(120);
     }
+    const tel = (l.telefono ?? '').replace(/[^\d+]/g, '');
+    if (!elegido && tel.replace(/\D/g, '').length >= 8) {
+      const uno = await manychat<Suscriptor | Suscriptor[] | null>('/fb/subscriber/findBySystemField', { phone: tel.startsWith('+') ? tel : `+${tel}` }).catch(() => null);
+      const hall = Array.isArray(uno) ? uno : uno ? [uno] : [];
+      if (hall.length === 1) elegido = hall[0];
+      await esperar(120);
+    }
+    // Por nombre: el completo y, si tiene 3 o más palabras, también "primer nombre + primer apellido" y "primer nombre + último apellido"
     const nombre = l.nombre.replace(/\(.*?\)/g, '').trim();
-    if (!elegido && nombre.split(/\s+/).length >= 2) {
-      const hall = (await manychat<Suscriptor[]>('/fb/subscriber/findByName', { name: nombre }).catch(() => [] as Suscriptor[])) ?? [];
+    const palabras = nombre.split(/\s+/);
+    const variantes = palabras.length >= 3 ? [nombre, `${palabras[0]} ${palabras[1]}`, `${palabras[0]} ${palabras[palabras.length - 2]}`, `${palabras[0]} ${palabras[palabras.length - 1]}`] : [nombre];
+    for (const v of Array.from(new Set(variantes))) {
+      if (elegido || v.split(/\s+/).length < 2) break;
+      const hall = (await manychat<Suscriptor[]>('/fb/subscriber/findByName', { name: v }).catch(() => [] as Suscriptor[])) ?? [];
       const porIg = ig ? hall.filter((h) => usuarioIg(h.ig_username) === ig) : [];
-      const exactos = hall.filter((h) => normal(h.name ?? '') === normal(nombre));
-      elegido = porIg.length === 1 ? porIg[0] : exactos.length === 1 ? exactos[0] : hall.length === 1 ? hall[0] : null;
+      const exactos = hall.filter((h) => normal(h.name ?? '') === normal(v) || normal(h.name ?? '') === normal(nombre));
+      // Con una variante corta se pide más: que coincida el Instagram o que sea el único con ese nombre exacto
+      elegido = porIg.length === 1 ? porIg[0] : exactos.length === 1 ? exactos[0] : v === nombre && hall.length === 1 ? hall[0] : null;
       await esperar(120);
     }
     if (!elegido) { sinEncontrar.push(l.nombre); continue; }
