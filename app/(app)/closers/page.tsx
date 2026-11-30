@@ -2,6 +2,7 @@ import { OBJETIVOS } from '@/lib/cliente';
 import { Suspense } from 'react';
 import Link from 'next/link';
 import Filtros from '@/components/Filtros';
+import ChipsFiltro, { leerChip } from '@/components/ChipsFiltro';
 import EditableCell from '@/components/EditableCell';
 import { DemoBanner, EstadoAsistio, EstadoCompro, Seccion, SiNo, claseSemaforo, SourceDot, Vacio } from '@/components/ui';
 import { getBundle } from '@/lib/data';
@@ -32,7 +33,19 @@ export default async function Closers({ searchParams }: { searchParams: SearchPa
   const editor = puede(await getSesion(), 'editor');
   const f = leerFiltros(searchParams);
   const meses = mesesDisponibles(bundle, f.mes);
-  const agendas = agendasDelMes(bundle, f).sort((a, b) => b.fecha_llamada.localeCompare(a.fecha_llamada));
+  const todasLasAgendas = agendasDelMes(bundle, f).sort((a, b) => b.fecha_llamada.localeCompare(a.fecha_llamada));
+  // Filtros propios de la tabla (?asistio=Pendiente, ?compro=Si…); cada chip cuenta con el otro filtro ya aplicado
+  const asistioDe = (a: (typeof todasLasAgendas)[number]) => a.asistio ?? 'Pendiente';
+  const comproDe = (a: (typeof todasLasAgendas)[number]) => a.compro ?? 'vacio';
+  const OPC_F_ASISTIO = ['Pendiente', 'Asistió', 'No show', 'Canceló'].map((v) => ({ value: v, label: v }));
+  const OPC_F_COMPRO = [{ value: 'Si', label: 'Sí' }, { value: 'Reserva', label: 'Reserva' }, { value: 'No', label: 'No' }, { value: 'vacio', label: 'Sin marcar' }];
+  const fAsistio = leerChip(searchParams, 'asistio', OPC_F_ASISTIO);
+  const fCompro = leerChip(searchParams, 'compro', OPC_F_COMPRO);
+  const pasaAsistio = (a: (typeof todasLasAgendas)[number]) => fAsistio === 'todos' || asistioDe(a) === fAsistio;
+  const pasaCompro = (a: (typeof todasLasAgendas)[number]) => fCompro === 'todos' || comproDe(a) === fCompro;
+  const agendas = todasLasAgendas.filter((a) => pasaAsistio(a) && pasaCompro(a));
+  const chipsAsistio = OPC_F_ASISTIO.map((o) => ({ ...o, n: todasLasAgendas.filter((a) => pasaCompro(a) && asistioDe(a) === o.value).length }));
+  const chipsCompro = OPC_F_COMPRO.map((o) => ({ ...o, n: todasLasAgendas.filter((a) => pasaAsistio(a) && comproDe(a) === o.value).length }));
   const resumen = resumenCloser(bundle, f, f.closer);
   // Los closers que ya no están se muestran solo si tienen llamadas en el período (historial)
   const closersVisibles = CLOSERS.filter((c) => CLOSER_ACTIVO[c] || f.closer === c || resumenCloser(bundle, f, c).agendas > 0);
@@ -141,7 +154,12 @@ export default async function Closers({ searchParams }: { searchParams: SearchPa
         </Seccion>
       )}
 
-      <Seccion eyebrow="Agendas" titulo={`${num(agendas.length)} llamadas`} aside={editor ? <span className="text-[14px] text-text-muted">Las celdas con borde al pasar el mouse se editan con un click.</span> : undefined}>
+      <div id="agendas" className="scroll-mt-24">
+      <Seccion eyebrow="Agendas" titulo={agendas.length === todasLasAgendas.length ? `${num(agendas.length)} llamadas` : `${num(agendas.length)} de ${num(todasLasAgendas.length)} llamadas`} aside={editor ? <span className="text-[14px] text-text-muted">Las celdas con borde al pasar el mouse se editan con un click.</span> : undefined}>
+        <div className="flex flex-col gap-3">
+          <ChipsFiltro sp={searchParams} clave="asistio" titulo="¿Asistió?" opciones={chipsAsistio} activo={fAsistio} ancla="agendas" />
+          <ChipsFiltro sp={searchParams} clave="compro" titulo="Compró" opciones={chipsCompro} activo={fCompro} ancla="agendas" />
+        </div>
         {agendas.length ? (
           <div className="card overflow-x-auto !p-0">
             <table className="table">
@@ -202,6 +220,7 @@ export default async function Closers({ searchParams }: { searchParams: SearchPa
           </div>
         ) : <Vacio texto="Sin agendas para este filtro." />}
       </Seccion>
+      </div>
     </>
   );
 }

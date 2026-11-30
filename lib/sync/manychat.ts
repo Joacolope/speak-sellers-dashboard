@@ -32,6 +32,7 @@ const esperar = (ms: number) => new Promise((r) => setTimeout(r, ms));
  */
 export async function syncManychat(sb: SupabaseClient, dry = false): Promise<string> {
   if (!process.env.MANYCHAT_TOKEN) return 'sin configurar (falta MANYCHAT_TOKEN)';
+  const nuevos = await vincularCompradores(sb, dry).catch((e) => ({ vinculados: [] as string[], sinEncontrar: [`error: ${e instanceof Error ? e.message : String(e)}`] }));
   const { data: leads, error } = await sb.from('leads').select('id, nombre, instagram, manychat_url, socio_nombre, socio_manychat_url, socio_email').not('manychat_url', 'is', null);
   if (error) throw new Error(`leads: ${error.message}`);
   let ok = 0;
@@ -82,5 +83,55 @@ export async function syncManychat(sb: SupabaseClient, dry = false): Promise<str
     }
   }
   if (fallas.length && !ok) throw new Error(fallas[0]);
-  return `${ok} contactos${fallas.length ? ` (${fallas.length} con error: ${fallas.slice(0, 2).join(' · ')})` : ''}`;
+  const vinc = nuevos.vinculados.length ? `${dry ? 'vincularía' : 'vinculó'} ${nuevos.vinculados.length} comprador(es) nuevos: ${nuevos.vinculados.join(', ')}. ` : '';
+  const sinVinc = nuevos.sinEncontrar.length ? `Sin chat encontrado: ${nuevos.sinEncontrar.slice(0, 8).join(', ')}${nuevos.sinEncontrar.length > 8 ? '…' : ''}. ` : '';
+  return `${vinc}${sinVinc}${ok} contactos${fallas.length ? ` (${fallas.length} con error: ${fallas.slice(0, 2).join(' · ')})` : ''}`;
+}
+
+const normal = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+const usuarioIg = (t?: string | null) => (t ?? '').replace(/^@/, '').replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/[/?].*$/, '').toLowerCase().trim();
+
+/**
+ * Compradores (Compró = Si o Reserva) que todavía no tienen su chat de ManyChat: se buscan solos por email
+ * y, si no, por nombre. Se vinculan solo si el resultado es uno (o si coincide el usuario de Instagram).
+ * Así las ventas nuevas entran solas a "Ingeniería inversa" con sus etiquetas y piezas comentadas.
+ */
+export async function vincularCompradores(sb: SupabaseClient, dry = false): Promise<{ vinculados: string[]; sinEncontrar: string[] }> {
+  const { data: ventas, error } = await sb.from('agendas').select('lead_id').in('compro', ['Si', 'Reserva']);
+  if (error) throw new Error(`agendas: ${error.message}`);
+  const ids = Array.from(new Set((ventas ?? []).map((v) => v.lead_id).filter(Boolean)));
+  if (!ids.length) return { vinculados: [], sinEncontrar: [] };
+  const { data: conChat } = await sb.from('leads').select('manychat_url').not('manychat_url', 'is', null).limit(1);
+  const pagina = /^https:\/\/app\.manychat\.com\/fb\d+/.exec(String(conChat?.[0]?.manychat_url ?? ''))?.[0];
+  if (!pagina) return { vinculados: [], sinEncontrar: [] };
+  const leads: { id: string; nombre: string; email: string | null; instagram: string | null }[] = [];
+  for (let i = 0; i < ids.length; i += 200) {
+    const { data, error: e } = await sb.from('leads').select('id, nombre, email, instagram').in('id', ids.slice(i, i + 200)).is('manychat_url', null);
+    if (e) throw new Error(`leads: ${e.message}`);
+    leads.push(...((data ?? []) as typeof leads));
+  }
+  const vinculados: string[] = [];
+  const sinEncontrar: string[] = [];
+  for (const l of leads) {
+    const ig = usuarioIg(l.instagram);
+    let elegido: Suscriptor | null = null;
+    if (l.email) {
+      const uno = await manychat<Suscriptor | Suscriptor[] | null>('/fb/subscriber/findBySystemField', { email: l.email }).catch(() => null);
+      const hall = Array.isArray(uno) ? uno : uno ? [uno] : [];
+      if (hall.length === 1) elegido = hall[0];
+      await esperar(120);
+    }
+    const nombre = l.nombre.replace(/\(.*?\)/g, '').trim();
+    if (!elegido && nombre.split(/\s+/).length >= 2) {
+      const hall = (await manychat<Suscriptor[]>('/fb/subscriber/findByName', { name: nombre }).catch(() => [] as Suscriptor[])) ?? [];
+      const porIg = ig ? hall.filter((h) => usuarioIg(h.ig_username) === ig) : [];
+      const exactos = hall.filter((h) => normal(h.name ?? '') === normal(nombre));
+      elegido = porIg.length === 1 ? porIg[0] : exactos.length === 1 ? exactos[0] : hall.length === 1 ? hall[0] : null;
+      await esperar(120);
+    }
+    if (!elegido) { sinEncontrar.push(l.nombre); continue; }
+    vinculados.push(`${l.nombre}${elegido.ig_username ? ` (@${elegido.ig_username})` : ''}`);
+    if (!dry) await sb.from('leads').update({ manychat_url: `${pagina}/chat/${elegido.id}` }).eq('id', l.id);
+  }
+  return { vinculados, sinEncontrar };
 }

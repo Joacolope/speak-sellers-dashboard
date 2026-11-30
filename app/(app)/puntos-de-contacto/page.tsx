@@ -1,5 +1,6 @@
 import { Suspense } from 'react';
 import Filtros from '@/components/Filtros';
+import ChipsFiltro, { leerChip, type OpcionChip } from '@/components/ChipsFiltro';
 import { DemoBanner, Seccion, Vacio } from '@/components/ui';
 import { getBundle } from '@/lib/data';
 import { leerFiltros, type SearchParams } from '@/lib/filtros';
@@ -145,9 +146,26 @@ export default async function PuntosDeContacto({ searchParams }: { searchParams:
   const bundle = await getBundle();
   const f = leerFiltros(searchParams);
   const meses = mesesDisponibles(bundle, f.mes);
-  const compradores = bundle.agendas
+  const ventasDelPeriodo = bundle.agendas
     .filter((a) => esVenta(a) && enPeriodo(f, a.fecha_llamada) && (f.closer === 'todos' || a.closer === f.closer) && (f.fuente === 'todas' || a.lead?.fuente === f.fuente))
     .sort((a, b) => b.fecha_llamada.localeCompare(a.fecha_llamada));
+  // Filtros de la ingeniería inversa (?io_origen=, ?io_agenda=, ?io_setter=, ?io_chat=): cada chip cuenta con los otros ya aplicados
+  const dims: { clave: string; titulo: string; de: (a: Agenda) => string }[] = [
+    { clave: 'io_origen', titulo: 'Origen', de: (a) => origenSinUtm(a) },
+    { clave: 'io_agenda', titulo: 'Cómo agendó', de: (a) => comoAgendo(a) || 'Sin dato' },
+    { clave: 'io_setter', titulo: 'Setter', de: (a) => { const s = huboSetter(a); return s === null ? 'Sin dato' : s ? 'Con setter' : 'Sin setter'; } },
+    { clave: 'io_chat', titulo: 'ManyChat', de: (a) => (a.lead?.manychat_url ? 'Con chat' : 'Sin chat') },
+    { clave: 'io_compro', titulo: 'Compró', de: (a) => (a.compro === 'Reserva' ? 'Reserva' : 'Venta') },
+  ];
+  const valoresDe = (d: (typeof dims)[number]) => Array.from(new Set(ventasDelPeriodo.map(d.de))).sort();
+  const activos = dims.map((d) => leerChip(searchParams, d.clave, valoresDe(d).map((v) => ({ value: v, label: v }))));
+  const pasa = (a: Agenda, salvo = -1) => dims.every((d, i) => i === salvo || activos[i] === 'todos' || d.de(a) === activos[i]);
+  const filtrosIo = dims.map((d, i) => ({
+    ...d,
+    activo: activos[i],
+    opciones: valoresDe(d).map((v): OpcionChip => ({ value: v, label: v, n: ventasDelPeriodo.filter((a) => pasa(a, i) && d.de(a) === v).length })),
+  }));
+  const compradores = ventasDelPeriodo.filter((a) => pasa(a));
   const utms = agendasPorUtm(bundle, f);
 
   const sinChat = compradores.filter((a) => !a.lead?.manychat_url).length;
@@ -209,11 +227,19 @@ export default async function PuntosDeContacto({ searchParams }: { searchParams:
         </Suspense>
       </div>
 
+      <div id="inversa" className="scroll-mt-24">
       <Seccion
         eyebrow="Ingeniería inversa"
-        titulo={`${num(compradores.length)} ventas · ${usd(compradores.reduce((s, a) => s + (a.cash_collected ?? 0), 0))} cobrados`}
+        titulo={`${num(compradores.length)}${compradores.length !== ventasDelPeriodo.length ? ` de ${num(ventasDelPeriodo.length)}` : ''} ventas · ${usd(compradores.reduce((s, a) => s + (a.cash_collected ?? 0), 0))} cobrados`}
         aside={sinChat > 0 ? <span className="tag tag-gray">{num(sinChat)} sin conversación de ManyChat</span> : undefined}
       >
+        {ventasDelPeriodo.length > 0 && (
+          <div className="flex flex-col gap-3">
+            {filtrosIo.filter((d) => d.opciones.length > 1 || d.activo !== 'todos').map((d) => (
+              <ChipsFiltro key={d.clave} sp={searchParams} clave={d.clave} titulo={d.titulo} opciones={d.opciones} activo={d.activo} ancla="inversa" />
+            ))}
+          </div>
+        )}
         {compradores.length ? (
           <>
             <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">
@@ -319,6 +345,7 @@ export default async function PuntosDeContacto({ searchParams }: { searchParams:
           </>
         ) : <Vacio texto="Sin ventas para este filtro." />}
       </Seccion>
+      </div>
 
       {filasToques.length > 0 && (
         <Seccion eyebrow="Qué tocaron los que compraron" titulo={`${num(filasToques.length)} piezas y materiales en ${num(conTags)} ventas`}>

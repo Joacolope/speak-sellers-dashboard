@@ -10,6 +10,7 @@ import { manychat, syncManychat } from '@/lib/sync/manychat';
 import { vencimientoMeta } from '@/lib/sync/vencimiento';
 import { controlPlanilla, planillaId } from '@/lib/sync/planilla';
 import { cargarDesdePlanilla } from '@/lib/sync/planilla-carga';
+import { autoCorregirAgendas } from '@/lib/sync/agendas-auto';
 import { mesActual, mesAnterior } from '@/lib/format';
 
 export const maxDuration = 300;
@@ -45,6 +46,10 @@ async function manejarGET(req: NextRequest) {
 
   // ?solo=manychat corre una sola fuente (para probar o refrescar sin esperar a la mañana)
   const solo = req.nextUrl.searchParams.get('solo');
+  if (solo === 'agendas') {
+    await correr('Agendas', async () => (await autoCorregirAgendas(sb, dry)).cambios.join('; ') || 'nada que corregir');
+    return NextResponse.json({ ok: errores.length === 0, dry, resultados, errores });
+  }
   if (solo === 'manychat') {
     await correr('ManyChat', () => syncManychat(sb, dry));
     return NextResponse.json({ ok: errores.length === 0, dry, resultados, errores });
@@ -99,7 +104,6 @@ async function manejarGET(req: NextRequest) {
   await correr('Meta', () => syncMetaAds(sb, dry));
   await correr('Campañas', () => syncMetaCampanas(sb, dry));
   await correr('IG', () => syncIgOrganico(sb, dry));
-  if (process.env.MANYCHAT_TOKEN) await correr('ManyChat', () => syncManychat(sb, dry));
   // ¿ManyChat está respondiendo los comentarios? Publicaciones de los últimos 3 días con comentarios y casi ninguna respuesta
   if (process.env.META_TOKEN && process.env.MANYCHAT_TOKEN && CLIENTE.meta.instagram) await correr('Automatización', async () => {
     const reels = await revisarAutomatizacion(3, CLIENTE.meta.instagram ?? '');
@@ -123,6 +127,13 @@ async function manejarGET(req: NextRequest) {
       });
     }
   }
+  // Agendas pasadas que siguen "Pendiente" pero ya tienen pagos → Asistió / Compró
+  await correr('Agendas', async () => {
+    const r = await autoCorregirAgendas(sb, dry);
+    return r.cambios.length ? `${dry ? 'corregiría' : 'corrigió'} ${r.cambios.length}: ${r.cambios.join('; ')}` : 'nada que corregir';
+  });
+  // ManyChat al final: así los compradores que cargó la planilla ya se buscan y se vinculan hoy mismo
+  if (process.env.MANYCHAT_TOKEN) await correr('ManyChat', () => syncManychat(sb, dry));
   // Tiempo de respuesta por DMs: Meta no lo permite sin "acceso avanzado"; sale de Business Suite (Setter)
 
   // El token de Meta de 60 días vence: avisar 10 días antes (queda en Avisos del Inicio)
