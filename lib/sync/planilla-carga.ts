@@ -29,13 +29,13 @@ function parecidas(a: string, b: string): boolean {
 const enComun = (x: string, y: string) => { const ys = palabras(y); return palabras(x).filter((p) => ys.some((q) => parecidas(p, q))).length; };
 
 /** Un lead es el de la planilla si comparten 2 palabras del nombre, o 1 cuando alguno de los dos nombres tiene una sola. */
-function buscarLead(cliente: string, leads: { id: string; nombre: string }[]): { lead?: { id: string; nombre: string }; dudoso: boolean } {
+function buscarLead(cliente: string, leads: { id: string; nombre: string }[]): { lead?: { id: string; nombre: string }; dudoso: boolean; porUnaPalabra?: boolean } {
   const puntaje = leads.map((l) => ({ l, n: enComun(cliente, l.nombre), corto: Math.min(palabras(cliente).length, palabras(l.nombre).length) <= 1 }));
   const ok = puntaje.filter((p) => p.n >= 2 || (p.n === 1 && p.corto));
   if (ok.length) {
     const max = Math.max(...ok.map((p) => p.n));
     const mejores = ok.filter((p) => p.n === max);
-    return mejores.length === 1 ? { lead: mejores[0].l, dudoso: false } : { dudoso: true };
+    return mejores.length === 1 ? { lead: mejores[0].l, dudoso: false, porUnaPalabra: max === 1 } : { dudoso: true };
   }
   // Se parece a alguien por una sola palabra (Santiago, David): no se carga a ciegas ni se crea un lead repetido
   return { dudoso: puntaje.some((p) => p.n >= 1) };
@@ -107,8 +107,15 @@ export async function cargarDesdePlanilla(sb: SupabaseClient, mes: string, dry =
   for (const p of comp.faltanEnDashboard as PagoPlanilla[]) {
     const quien = `${p.cliente} USD ${p.usd}`;
     if (!p.fecha) { res.saltados.push(`${quien}: sin fecha de pago`); continue; }
-    const { lead, dudoso } = buscarLead(p.cliente, leads);
+    const { lead, dudoso, porUnaPalabra } = buscarLead(p.cliente, leads);
     if (!lead && dudoso) { res.saltados.push(`${quien}: el nombre se parece a más de un lead`); continue; }
+    // Coincide solo el nombre de pila ("Sebastian"): vale si ese lead tuvo una llamada a ±10 días del pago
+    if (lead && porUnaPalabra) {
+      const t = Date.parse(`${p.fecha}T12:00:00-03:00`);
+      const { data: cerca } = await sb.from('agendas').select('id').eq('lead_id', lead.id).eq('ignorada', false)
+        .gte('fecha_llamada', new Date(t - 10 * 86400000).toISOString()).lte('fecha_llamada', new Date(t + 10 * 86400000).toISOString()).limit(1);
+      if (!cerca?.length) { res.saltados.push(`${quien}: solo coincide el nombre con ${lead.nombre} y no tuvo llamada esos días`); continue; }
+    }
     // Mismo lead, cobro del dashboard sin pareja a ±7 días: es el mismo pago con otro monto (tipo de cambio), no uno nuevo
     if (lead && sobran.some((s) => s.lead === lead.id && Math.abs(Date.parse(s.fecha) - Date.parse(p.fecha!)) <= 7 * 86400000)) {
       res.saltados.push(`${quien}: ya hay un cobro de ${lead.nombre} con otro monto esos días`);
