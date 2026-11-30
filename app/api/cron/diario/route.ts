@@ -8,7 +8,8 @@ import { historialPublicaciones, revisarAutomatizacion, syncIgOrganico } from '@
 import { CLIENTE } from '@/lib/cliente';
 import { manychat, syncManychat } from '@/lib/sync/manychat';
 import { vencimientoMeta } from '@/lib/sync/vencimiento';
-import { controlPlanilla } from '@/lib/sync/planilla';
+import { controlPlanilla, planillaId } from '@/lib/sync/planilla';
+import { cargarDesdePlanilla } from '@/lib/sync/planilla-carga';
 import { mesActual, mesAnterior } from '@/lib/format';
 
 export const maxDuration = 300;
@@ -74,11 +75,14 @@ async function manejarGET(req: NextRequest) {
       return NextResponse.json({ error: e instanceof Error ? e.message : String(e) }, { status: 502 });
     }
   }
-  // ?solo=planilla&mes=AAAA-MM compara el mes contra la planilla de finanzas y devuelve las diferencias (solo lee)
+  // ?solo=planilla&mes=AAAA-MM compara el mes contra la planilla de finanzas y devuelve las diferencias.
+  // Con &cargar=1 además carga los pagos que faltan (con dry=1, solo dice qué cargaría).
   if (solo === 'planilla') {
     const mes = /^\d{4}-\d{2}$/.test(req.nextUrl.searchParams.get('mes') ?? '') ? req.nextUrl.searchParams.get('mes')! : mesActual();
     try {
+      const carga = req.nextUrl.searchParams.get('cargar') === '1' ? await cargarDesdePlanilla(sb, mes, dry) : null;
       const r = await controlPlanilla(sb, mes);
+      if (carga) return NextResponse.json({ ok: !r.aviso, mes, dry, carga, resumen: r.resumen, aviso: r.aviso });
       return NextResponse.json({ ok: !r.aviso, mes, resumen: r.resumen, aviso: r.aviso, detalle: r.detalle });
     } catch (e) {
       return NextResponse.json({ ok: false, mes, error: e instanceof Error ? e.message : String(e) }, { status: 502 });
@@ -105,15 +109,17 @@ async function manejarGET(req: NextRequest) {
     }
     return `${reels.length} publicaciones revisadas${caidos.length ? `, ${caidos.length} sin respuesta automática` : ''}`;
   });
-  // Control contra la planilla de finanzas: el mes en curso y, la primera semana, también el anterior
-  if (process.env.PLANILLA_FINANZAS_ID) {
+  // Planilla de finanzas: carga sola los pagos que faltan y después controla. El mes en curso y, la primera semana, también el anterior
+  if (planillaId()) {
     const meses = [mesActual()];
     if (new Date().getUTCDate() <= 7) meses.unshift(mesAnterior(meses[0]));
     for (const mes of meses) {
       await correr(`Planilla ${mes}`, async () => {
+        const c = await cargarDesdePlanilla(sb, mes, dry);
         const r = await controlPlanilla(sb, mes);
         if (r.aviso) errores.push(r.aviso);
-        return r.resumen;
+        const cargados = [...c.cargados, ...c.creados];
+        return `${cargados.length ? `${dry ? 'cargaría' : 'cargó'} ${cargados.length} pago(s): ${cargados.join('; ')}. ` : ''}${c.saltados.length ? `Sin cargar: ${c.saltados.join('; ')}. ` : ''}${r.resumen}`;
       });
     }
   }

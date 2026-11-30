@@ -43,6 +43,8 @@ export interface ConfigCliente {
     instagram?: string;
     campanas?: { follow_me?: string[]; webinar?: string[] };
   };
+  /** Planilla de finanzas (Google Sheets, compartida como "cualquier persona con el enlace: lector") */
+  finanzas?: { planillaId?: string };
   formulario?: Partial<Record<'closer_en_actividad' | 'rango_comisiones' | 'nicho' | 'dato_previo', string>>;
 }
 

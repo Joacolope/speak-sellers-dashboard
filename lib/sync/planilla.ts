@@ -1,5 +1,9 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { nombreMes } from '../format';
+import { CLIENTE } from '../cliente';
+
+/** ID de la planilla de finanzas: la variable de entorno gana; si no, el de cliente.json. */
+export const planillaId = () => process.env.PLANILLA_FINANZAS_ID || CLIENTE.finanzas?.planillaId || '';
 
 /**
  * Control contra la planilla de finanzas del cliente ("Ingresos reales por cliente", una pestaña por mes:
@@ -51,6 +55,20 @@ const fecha = (v: string | undefined): string | null => {
   return `${anio}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
 };
 
+/** "USD 600", "USD1,586.00" → número; "-" o vacío → 0; texto sin monto ("10 a 15 de dic") → null. */
+const pendienteDe = (v: string): number | null => {
+  if (!v || v === '-') return 0;
+  if (!/usd|\$|^[\d.,\s]+$/i.test(v)) return null;
+  return monto(v);
+};
+
+/** "1500" → 1500; "2K" → 2000; "RENOVACIÓN" o vacío → null. */
+const ticketDe = (v: string): number | null => {
+  const k = v.match(/^\s*(\d+(?:[.,]\d+)?)\s*k\s*$/i);
+  if (k) return Number(k[1].replace(',', '.')) * 1000;
+  return /^\s*[\d.,]+\s*$/.test(v) ? monto(v) : null;
+};
+
 export interface PagoPlanilla {
   cliente: string;
   fecha: string | null;
@@ -61,6 +79,16 @@ export interface PagoPlanilla {
   closer: string;
   /** Marcado como renovación en la planilla */
   renovacion: boolean;
+  /** Columnas extra que usa la carga automática (vacías si la pestaña no las tiene) */
+  fuente?: string;
+  estado?: string;
+  /** "USD 600" → 600; "-" → 0; texto sin monto → null */
+  pendiente?: number | null;
+  /** Texto de "FECHA PRÓXIMO PAGO" tal cual: "3 dic", "10DIC 500 - 10ENE 1500" */
+  proximo?: string;
+  /** "1500", "2K" → 2000; "RENOVACIÓN" → null */
+  ticket?: number | null;
+  plataforma?: string;
 }
 
 export interface Planilla {
@@ -81,6 +109,13 @@ export function leerPlanilla(csv: string): Planilla {
   const cPago = col('pago realizado', 6);
   const cCloser = col('closer', -1);
   const cRenov = col('renovacion', -1);
+  const cFuente = col('fuente', -1);
+  const cEstado = col('estado', -1);
+  const cPend = col('monto pendiente', -1);
+  const cProx = col('fecha proximo pago', -1);
+  const cTicket = col('ticket', -1);
+  const cMedio = col('medio de pago', -1);
+  const celda = (f: string[], i: number) => (i >= 0 ? (f[i] ?? '').trim() : '');
   if (!cab.some((c) => c.startsWith('pago realizado')) || !cab.some((c) => c.startsWith('moneda'))) throw new Error('la pestaña no tiene las columnas "PAGO REALIZADO" y "MONEDA": no es una pestaña de ventas con el formato actual');
 
   const fila = (titulo: string) => filas.find((f) => norm(f[cCliente] ?? '').startsWith(titulo));
@@ -107,7 +142,13 @@ export function leerPlanilla(csv: string): Planilla {
       usd: Math.round((enPesos ? m / tipoCambio! : m) * 100) / 100,
       original: `${enPesos ? 'ARS' : 'USD'} ${m.toLocaleString('es-AR')}`,
       closer: cCloser >= 0 ? (f[cCloser] ?? '').trim() : '',
-      renovacion: cRenov >= 0 && /^s[ií]/i.test((f[cRenov] ?? '').trim()),
+      renovacion: (cRenov >= 0 && /^s[ií]/i.test((f[cRenov] ?? '').trim())) || /renov/i.test(celda(f, cTicket)),
+      fuente: celda(f, cFuente),
+      estado: celda(f, cEstado),
+      pendiente: pendienteDe(celda(f, cPend)),
+      proximo: celda(f, cProx),
+      ticket: ticketDe(celda(f, cTicket)),
+      plataforma: celda(f, cMedio),
     });
   }
   return { pagos, tipoCambio, totalUsd };
@@ -195,8 +236,8 @@ export async function bajarPlanilla(id: string, mes: string): Promise<string> {
 
 /** Compara el mes contra la planilla. Devuelve el resumen para el log y, si hay diferencias, el aviso. */
 export async function controlPlanilla(sb: SupabaseClient, mes: string): Promise<{ resumen: string; aviso: string | null; detalle: Comparacion }> {
-  const id = process.env.PLANILLA_FINANZAS_ID;
-  if (!id) throw new Error('falta PLANILLA_FINANZAS_ID');
+  const id = planillaId();
+  if (!id) throw new Error('falta el ID de la planilla (finanzas.planillaId en cliente.json o PLANILLA_FINANZAS_ID)');
   const planilla = leerPlanilla(await bajarPlanilla(id, mes));
   const [y, m] = mes.split('-').map(Number);
   const fin = `${mes}-${String(new Date(Date.UTC(y, m, 0)).getUTCDate()).padStart(2, '0')}`;

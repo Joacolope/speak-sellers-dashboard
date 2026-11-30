@@ -60,6 +60,14 @@
       }
     },
 
+    "finanzas": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "planillaId": { "type": "string", "description": "ID de la planilla de finanzas en Google Sheets (lo que va entre /d/ y /edit en el link). Una pestaña por mes llamada \"Ventas <Mes>\". Compartida como \"cualquier persona con el enlace: lector\". El cron carga solo los pagos que falten. PLANILLA_FINANZAS_ID la pisa." }
+      }
+    },
+
     "meta": {
       "type": "object",
       "additionalProperties": false,
