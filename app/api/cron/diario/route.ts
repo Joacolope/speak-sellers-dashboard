@@ -50,7 +50,7 @@ async function manejarGET(req: NextRequest) {
   // ?solo=pipeline[&dry=1] ordena las etapas del pipeline de GHL según el dashboard y los chats de WhatsApp
   if (solo === 'pipeline') {
     try {
-      return NextResponse.json({ ok: true, dry, ...(await ordenarPipeline(sb, dry)) });
+      return NextResponse.json({ ok: true, dry, ...(await ordenarPipeline(sb, dry, req.nextUrl.searchParams.get('chats') === '1')) });
     } catch (e) {
       return NextResponse.json({ ok: false, error: e instanceof Error ? e.message : String(e) }, { status: 502 });
     }

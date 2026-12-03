@@ -16,19 +16,24 @@ async function ghlPut(path: string, body: unknown) {
 
 interface Opp { id: string; name?: string; pipelineStageId?: string; status?: string; contact?: { id: string }; contactId?: string }
 interface Etapa { id: string; name: string }
-interface Msg { direction?: string; dateAdded?: string; messageType?: string }
+interface Msg { direction?: string; dateAdded?: string; messageType?: string; body?: string }
 
 /** Mensajes que el lead mandó (entrantes) entre dos fechas, mirando sus conversaciones de GHL (WhatsApp incluido). */
-async function entrantes(locationId: string, contactId: string, desde: number, hasta: number): Promise<number | null> {
+async function entrantes(locationId: string, contactId: string, desde: number, hasta: number, chat?: string[]): Promise<number | null> {
   try {
     const c = await ghl<{ conversations: { id: string }[] }>('/conversations/search', { locationId, contactId });
     let n = 0;
+    const todos: Msg[] = [];
     for (const conv of c.conversations ?? []) {
       const m = await ghl<{ messages: { messages: Msg[] } }>(`/conversations/${conv.id}/messages`, { limit: '100' });
       for (const x of m.messages?.messages ?? []) {
         const t = Date.parse(x.dateAdded ?? '');
         if (x.direction === 'inbound' && t >= desde && t <= hasta) n++;
+        if (t >= desde) todos.push(x);
       }
+    }
+    if (chat) for (const x of todos.sort((a, b) => (a.dateAdded ?? '').localeCompare(b.dateAdded ?? '')).slice(-14)) {
+      if (x.body) chat.push(`${(x.dateAdded ?? '').slice(5, 16)} ${x.direction === 'inbound' ? 'LEAD' : 'NOS'}: ${x.body.replace(/\s+/g, ' ').slice(0, 160)}`);
     }
     return n;
   } catch {
@@ -44,7 +49,7 @@ async function entrantes(locationId: string, contactId: string, desde: number, h
  * si escribió, queda en "Revisar" para que el closer cargue el resultado.
  * Nunca baja a alguien que ya es Cliente, ni saca de Reserva salvo para pasar a Cliente.
  */
-export async function ordenarPipeline(sb: SupabaseClient, dry = false): Promise<{ cambios: string[]; noShows: string[]; sinAgenda: string[] }> {
+export async function ordenarPipeline(sb: SupabaseClient, dry = false, conChats = false): Promise<{ cambios: string[]; noShows: string[]; sinAgenda: string[]; chats?: Record<string, string[]> }> {
   const locationId = ids.ghlLocation();
   if (!locationId) throw new Error('Falta el ID de la sub-cuenta de GHL');
   const pipelineId = await pipeline(locationId);
@@ -82,6 +87,7 @@ export async function ordenarPipeline(sb: SupabaseClient, dry = false): Promise<
   const cambios: string[] = [];
   const noShows: string[] = [];
   const sinAgenda: string[] = [];
+  const chats: Record<string, string[]> = {};
   for (const o of opps) {
     if (o.status && o.status !== 'open') continue;
     const contactId = o.contact?.id ?? o.contactId;
@@ -102,7 +108,9 @@ export async function ordenarPipeline(sb: SupabaseClient, dry = false): Promise<
       } else if (ult.asistio === 'Asistió') { destino = E.seguimiento; motivo = 'asistió y no compró todavía'; }
       else if (ult.asistio === 'No show' || ult.asistio === 'Canceló') { destino = E.seguimiento; motivo = ult.asistio === 'No show' ? 'no se presentó' : 'canceló'; }
       else if (t < ahora - 2 * 3600000) {
-        const n = await entrantes(locationId, contactId!, t - 3 * 86400000, t + 86400000);
+        const chat: string[] = [];
+        const n = await entrantes(locationId, contactId!, t - 3 * 86400000, t + 86400000, conChats ? chat : undefined);
+        if (conChats && n !== 0) chats[`${lead!.nombre} · llamada ${ult.fecha_llamada.slice(0, 16)}`] = chat;
         if (n === 0) {
           destino = E.seguimiento; motivo = 'no respondió el WhatsApp → no show';
           noShows.push(`${lead!.nombre} (${ult.fecha_llamada.slice(0, 10)})`);
@@ -116,5 +124,5 @@ export async function ordenarPipeline(sb: SupabaseClient, dry = false): Promise<
     cambios.push(`${o.name}: ${nombreEtapa.get(actual ?? '') ?? '—'} → ${nombreEtapa.get(destino)} (${motivo})`);
     if (!dry) await ghlPut(`/opportunities/${o.id}`, { pipelineId, pipelineStageId: destino });
   }
-  return { cambios, noShows, sinAgenda };
+  return { cambios, noShows, sinAgenda, ...(conChats ? { chats } : {}) };
 }
