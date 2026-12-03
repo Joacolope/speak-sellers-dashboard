@@ -4,14 +4,14 @@ import { ghl, pipeline } from './ghl';
 
 const BASE = 'https://services.leadconnectorhq.com';
 
-async function ghlPut(path: string, body: unknown) {
+async function ghlPut(path: string, body: unknown, method = 'PUT') {
   const res = await fetch(BASE + path, {
-    method: 'PUT',
+    method,
     headers: { Authorization: `Bearer ${process.env.GHL_TOKEN}`, Version: '2021-07-28', Accept: 'application/json', 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
     cache: 'no-store',
   });
-  if (!res.ok) throw new Error(`GHL PUT ${path} → ${res.status} ${await res.text()}`);
+  if (!res.ok) throw new Error(`GHL ${method} ${path} → ${res.status} ${await res.text()}`);
 }
 
 interface Opp { id: string; name?: string; pipelineStageId?: string; status?: string; contact?: { id: string }; contactId?: string }
@@ -49,7 +49,7 @@ async function entrantes(locationId: string, contactId: string, desde: number, h
  * si escribió, queda en "Revisar" para que el closer cargue el resultado.
  * Nunca baja a alguien que ya es Cliente, ni saca de Reserva salvo para pasar a Cliente.
  */
-export async function ordenarPipeline(sb: SupabaseClient, dry = false, conChats = false): Promise<{ cambios: string[]; noShows: string[]; sinAgenda: string[]; chats?: Record<string, string[]> }> {
+export async function ordenarPipeline(sb: SupabaseClient, dry = false, conChats = false, notaATodos = false): Promise<{ cambios: string[]; noShows: string[]; sinAgenda: string[]; chats?: Record<string, string[]> }> {
   const locationId = ids.ghlLocation();
   if (!locationId) throw new Error('Falta el ID de la sub-cuenta de GHL');
   const pipelineId = await pipeline(locationId);
@@ -118,11 +118,19 @@ export async function ordenarPipeline(sb: SupabaseClient, dry = false, conChats 
         } else { destino = E.revisar; motivo = n === null ? 'sin chat para revisar: falta el resultado' : `respondió el WhatsApp (${n} mensajes): falta el resultado`; }
       }
     }
-    if (!destino || destino === actual) continue;
-    if (actual === E.cliente) continue; // nunca baja a un cliente
-    if (actual === E.reserva && destino !== E.cliente) continue;
+    if (!destino) continue;
+    const hoy = new Date().toISOString().slice(0, 10).split('-').reverse().slice(0, 2).join('/');
+    if (destino === actual || actual === E.cliente || (actual === E.reserva && destino !== E.cliente)) {
+      // ?notas=1: deja asentado por qué está en la etapa en la que está, aunque no se mueva
+      if (notaATodos && !dry && contactId) await ghlPut(`/contacts/${contactId}/notes`, { body: `${hoy} · Etapa: ${nombreEtapa.get(actual ?? '') ?? '—'} (${motivo}). Ordenado automático.` }, 'POST').catch(() => null);
+      continue;
+    }
     cambios.push(`${o.name}: ${nombreEtapa.get(actual ?? '') ?? '—'} → ${nombreEtapa.get(destino)} (${motivo})`);
-    if (!dry) await ghlPut(`/opportunities/${o.id}`, { pipelineId, pipelineStageId: destino });
+    if (!dry) {
+      await ghlPut(`/opportunities/${o.id}`, { pipelineId, pipelineStageId: destino });
+      // Nota en el contacto: qué se movió y por qué (sin tareas a los closers)
+      if (contactId) await ghlPut(`/contacts/${contactId}/notes`, { body: `${hoy} · ${nombreEtapa.get(actual ?? '') ?? '—'} → ${nombreEtapa.get(destino)}: ${motivo}. Ordenado automático.` }, 'POST').catch(() => null);
+    }
   }
   return { cambios, noShows, sinAgenda, ...(conChats ? { chats } : {}) };
 }
