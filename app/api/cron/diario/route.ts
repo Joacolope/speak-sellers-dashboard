@@ -141,6 +141,11 @@ async function manejarGET(req: NextRequest) {
     const r = await autoCorregirAgendas(sb, dry);
     return r.cambios.length ? `${dry ? 'corregiría' : 'corrigió'} ${r.cambios.length}: ${r.cambios.join('; ')}` : 'nada que corregir';
   });
+  // Pipeline de GHL: cada lead en su etapa según el dashboard y su chat de WhatsApp
+  await correr('Pipeline', async () => {
+    const r = await ordenarPipeline(sb, dry);
+    return r.cambios.length ? `${dry ? 'movería' : 'movió'} ${r.cambios.length}: ${r.cambios.join('; ')}` : 'todo en su etapa';
+  });
   // ManyChat al final: así los compradores que cargó la planilla ya se buscan y se vinculan hoy mismo
   if (process.env.MANYCHAT_TOKEN) await correr('ManyChat', () => syncManychat(sb, dry));
   // Tiempo de respuesta por DMs: Meta no lo permite sin "acceso avanzado"; sale de Business Suite (Setter)
