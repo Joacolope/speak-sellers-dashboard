@@ -11,6 +11,7 @@ import { vencimientoMeta } from '@/lib/sync/vencimiento';
 import { controlPlanilla, planillaId } from '@/lib/sync/planilla';
 import { cargarDesdePlanilla } from '@/lib/sync/planilla-carga';
 import { autoCorregirAgendas } from '@/lib/sync/agendas-auto';
+import { ordenarPipeline } from '@/lib/sync/pipeline';
 import { mesActual, mesAnterior } from '@/lib/format';
 
 export const maxDuration = 300;
@@ -46,6 +47,14 @@ async function manejarGET(req: NextRequest) {
 
   // ?solo=manychat corre una sola fuente (para probar o refrescar sin esperar a la mañana)
   const solo = req.nextUrl.searchParams.get('solo');
+  // ?solo=pipeline[&dry=1] ordena las etapas del pipeline de GHL según el dashboard y los chats de WhatsApp
+  if (solo === 'pipeline') {
+    try {
+      return NextResponse.json({ ok: true, dry, ...(await ordenarPipeline(sb, dry)) });
+    } catch (e) {
+      return NextResponse.json({ ok: false, error: e instanceof Error ? e.message : String(e) }, { status: 502 });
+    }
+  }
   if (solo === 'agendas') {
     await correr('Agendas', async () => (await autoCorregirAgendas(sb, dry)).cambios.join('; ') || 'nada que corregir');
     return NextResponse.json({ ok: errores.length === 0, dry, resultados, errores });
