@@ -179,7 +179,9 @@ export async function cargarDesdePlanilla(sb: SupabaseClient, mes: string, dry =
     // Completar la llamada sin pisar lo cargado: compró, método, valor total y lo cobrado (suma de sus cobros)
     const total = Math.round((yaCobrado + p.usd) * 100) / 100;
     const patch: Record<string, unknown> = { cash_collected: total, editado_por: 'planilla', updated_at: new Date().toISOString() };
-    if (!agenda!.compro || agenda!.compro === 'No') patch.compro = 'Si';
+    // Menos de la mitad del ticket pagado y sin estar completo = reserva, no venta
+    const esReserva = !completo && !!p.ticket && total < p.ticket / 2;
+    if (!agenda!.compro || agenda!.compro === 'No') patch.compro = esReserva ? 'Reserva' : 'Si';
     if (agenda!.compro === 'Reserva' && completo) patch.compro = 'Si';
     if (!agenda!.metodo_pago) patch.metodo_pago = completo && total >= (p.ticket ?? total) ? 'PIF' : 'Cuotas';
     if (agenda!.revenue == null && p.ticket) patch.revenue = p.ticket;
