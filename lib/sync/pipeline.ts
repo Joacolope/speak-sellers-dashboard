@@ -90,15 +90,17 @@ export async function ordenarPipeline(sb: SupabaseClient, dry = false, conChats 
   const sinAgenda: string[] = [];
   const chats: Record<string, string[]> = {};
   for (const o of opps) {
-    if (o.status && o.status !== 'open') continue;
     const contactId = o.contact?.id ?? o.contactId;
     const lead = contactId ? leadPorContacto.get(contactId) : undefined;
     const ags = lead ? (porLead.get(lead.id) ?? []).sort((a, b) => b.fecha_llamada.localeCompare(a.fecha_llamada)) : [];
+    // Las abandonadas solo se tocan para pasarlas a perdidas; las ganadas y perdidas no se tocan
+    const esPerdido = !!ags.length && ags[0].compro === 'No' && /perdid|competencia/i.test(ags[0].notas ?? '');
+    if (o.status && o.status !== 'open' && !(o.status === 'abandoned' && esPerdido)) continue;
     if (!ags.length) { sinAgenda.push(o.name ?? o.id); continue; }
     const actual = o.pipelineStageId;
     const hoyCorto = new Date().toISOString().slice(0, 10).split('-').reverse().slice(0, 2).join('/');
     // Perdido: la última agenda dice "No compró" y la nota lo da por perdido (o se fue con la competencia) → oportunidad perdida
-    if (ags[0].compro === 'No' && /perdid|competencia/i.test(ags[0].notas ?? '') && actual !== E.cliente) {
+    if (esPerdido && actual !== E.cliente) {
       cambios.push(`${o.name}: ${nombreEtapa.get(actual ?? '') ?? '—'} → Perdido (${(ags[0].notas ?? '').slice(0, 80)})`);
       if (!dry) {
         await ghlPut(`/opportunities/${o.id}`, { pipelineId, status: 'lost' });
