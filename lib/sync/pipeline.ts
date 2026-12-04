@@ -50,7 +50,7 @@ async function entrantes(locationId: string, contactId: string, desde: number, h
  * Agenda con "No compró" y nota que diga "perdido" o "competencia" → oportunidad marcada como perdida.
  * Nunca baja a alguien que ya es Cliente, ni saca de Reserva salvo para pasar a Cliente.
  */
-export async function ordenarPipeline(sb: SupabaseClient, dry = false, conChats = false, notaATodos = false): Promise<{ cambios: string[]; noShows: string[]; sinAgenda: string[]; chats?: Record<string, string[]> }> {
+export async function ordenarPipeline(sb: SupabaseClient, dry = false, conChats = false, notaATodos = false): Promise<{ cambios: string[]; noShows: string[]; sinAgenda: string[]; perdidos: string[]; chats?: Record<string, string[]> }> {
   const locationId = ids.ghlLocation();
   if (!locationId) throw new Error('Falta el ID de la sub-cuenta de GHL');
   const pipelineId = await pipeline(locationId);
@@ -143,5 +143,13 @@ export async function ordenarPipeline(sb: SupabaseClient, dry = false, conChats 
       if (contactId) await ghlPut(`/contacts/${contactId}/notes`, { body: `${hoy} · ${nombreEtapa.get(actual ?? '') ?? '—'} → ${nombreEtapa.get(destino)}: ${motivo}. Ordenado automático.` }, 'POST').catch(() => null);
     }
   }
-  return { cambios, noShows, sinAgenda, ...(conChats ? { chats } : {}) };
+  // Leads que el dashboard da por perdidos: ¿qué oportunidad tienen en GHL y en qué estado?
+  const perdidos = (agendas ?? []).filter((a) => a.compro === 'No' && /perdid|competencia/i.test(a.notas ?? ''));
+  const contactoDeLead = new Map((leads ?? []).map((l) => [l.id, l]));
+  const revisionPerdidos = perdidos.map((a) => {
+    const l = contactoDeLead.get(a.lead_id);
+    const o = opps.find((x) => (x.contact?.id ?? x.contactId) === l?.ghl_contact_id);
+    return `${l?.nombre ?? a.lead_id}: ${o ? `${o.name} · ${o.status} · ${nombreEtapa.get(o.pipelineStageId ?? '') ?? o.pipelineStageId}` : l ? 'sin oportunidad en el pipeline' : 'lead sin contacto de GHL'}`;
+  });
+  return { cambios, noShows, sinAgenda, perdidos: revisionPerdidos, ...(conChats ? { chats } : {}) };
 }
