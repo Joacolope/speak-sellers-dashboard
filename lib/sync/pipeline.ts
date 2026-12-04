@@ -47,6 +47,7 @@ async function entrantes(locationId: string, contactId: string, desde: number, h
  * llamada pasada con asistencia → Seguimiento · no show o cancelada → Seguimiento ·
  * llamada pasada sin resultado: si el lead no escribió nada por WhatsApp entre 3 días antes y 1 día después → No show (y Seguimiento);
  * si escribió, queda en "Revisar" para que el closer cargue el resultado.
+ * Agenda con "No compró" y nota que diga "perdido" o "competencia" → oportunidad marcada como perdida.
  * Nunca baja a alguien que ya es Cliente, ni saca de Reserva salvo para pasar a Cliente.
  */
 export async function ordenarPipeline(sb: SupabaseClient, dry = false, conChats = false, notaATodos = false): Promise<{ cambios: string[]; noShows: string[]; sinAgenda: string[]; chats?: Record<string, string[]> }> {
@@ -78,7 +79,7 @@ export async function ordenarPipeline(sb: SupabaseClient, dry = false, conChats 
   const { data: leads, error: e1 } = await sb.from('leads').select('id, nombre, ghl_contact_id').not('ghl_contact_id', 'is', null);
   if (e1) throw new Error(`leads: ${e1.message}`);
   const leadPorContacto = new Map((leads ?? []).map((l) => [l.ghl_contact_id as string, l]));
-  const { data: agendas, error: e2 } = await sb.from('agendas').select('id, lead_id, fecha_llamada, asistio, compro, confirmada_whatsapp').eq('ignorada', false);
+  const { data: agendas, error: e2 } = await sb.from('agendas').select('id, lead_id, fecha_llamada, asistio, compro, confirmada_whatsapp, notas').eq('ignorada', false);
   if (e2) throw new Error(`agendas: ${e2.message}`);
   const porLead = new Map<string, typeof agendas>();
   for (const a of agendas ?? []) porLead.set(a.lead_id, [...(porLead.get(a.lead_id) ?? []), a]);
@@ -95,6 +96,16 @@ export async function ordenarPipeline(sb: SupabaseClient, dry = false, conChats 
     const ags = lead ? (porLead.get(lead.id) ?? []).sort((a, b) => b.fecha_llamada.localeCompare(a.fecha_llamada)) : [];
     if (!ags.length) { sinAgenda.push(o.name ?? o.id); continue; }
     const actual = o.pipelineStageId;
+    const hoyCorto = new Date().toISOString().slice(0, 10).split('-').reverse().slice(0, 2).join('/');
+    // Perdido: la última agenda dice "No compró" y la nota lo da por perdido (o se fue con la competencia) → oportunidad perdida
+    if (ags[0].compro === 'No' && /perdid|competencia/i.test(ags[0].notas ?? '') && actual !== E.cliente) {
+      cambios.push(`${o.name}: ${nombreEtapa.get(actual ?? '') ?? '—'} → Perdido (${(ags[0].notas ?? '').slice(0, 80)})`);
+      if (!dry) {
+        await ghlPut(`/opportunities/${o.id}`, { pipelineId, status: 'lost' });
+        if (contactId) await ghlPut(`/contacts/${contactId}/notes`, { body: `${hoyCorto} · Oportunidad perdida: ${ags[0].notas}. Ordenado automático.` }, 'POST').catch(() => null);
+      }
+      continue;
+    }
     let destino: string | undefined;
     let motivo = '';
     if (ags.some((a) => a.compro === 'Si')) { destino = E.cliente; motivo = 'compró'; }
