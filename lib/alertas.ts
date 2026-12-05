@@ -47,11 +47,6 @@ export function alertas(b: RawBundle, hoy: string, metas: ProgresoMeta[] = []): 
   if (noShows.length)
     out.push({ nivel: 'yellow', texto: `${noShows.length === 1 ? '1 no-show' : `${noShows.length} no-shows`} ayer: ${nombres(noShows.map((a) => a.lead?.nombre ?? 'Sin nombre'))}. Reagendar.`, href: '/closers' });
 
-  // Llamadas de hoy sin confirmar por WhatsApp
-  const sinConfirmar = b.agendas.filter((a) => dia(a.fecha_llamada) === hoy && a.asistio === 'Pendiente' && !a.confirmada_whatsapp);
-  if (sinConfirmar.length)
-    out.push({ nivel: 'yellow', texto: `${sinConfirmar.length === 1 ? '1 llamada' : `${sinConfirmar.length} llamadas`} de hoy sin confirmar por WhatsApp: ${nombres(sinConfirmar.map((a) => a.lead?.nombre ?? 'Sin nombre'))}`, href: '/closers' });
-
   // Llamadas pasadas sin resultado cargado (últimos 14 días)
   // Se saltean los duplicados: GHL a veces trae el lead con otro nombre ("gustavo") y la misma llamada
   // ya está cargada con el nombre completo ("Gustavo Fernando Acosta") y su resultado.

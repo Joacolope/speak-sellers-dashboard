@@ -4,7 +4,7 @@ import Link from 'next/link';
 import Filtros from '@/components/Filtros';
 import ChipsFiltro, { leerChip } from '@/components/ChipsFiltro';
 import EditableCell from '@/components/EditableCell';
-import { DemoBanner, EstadoAsistio, EstadoCompro, Seccion, SiNo, claseSemaforo, SourceDot, Vacio } from '@/components/ui';
+import { DemoBanner, EstadoAsistio, EstadoCompro, Seccion, claseSemaforo, SourceDot, Vacio } from '@/components/ui';
 import { getBundle } from '@/lib/data';
 import { leerFiltros, queryDe, type SearchParams } from '@/lib/filtros';
 import { agendasDelMes, mesesDisponibles, resumenCloser } from '@/lib/metrics';
@@ -177,7 +177,6 @@ export default async function Closers({ searchParams }: { searchParams: SearchPa
                   <th className="num" title="Valor total de la venta, aunque se pague en cuotas">Valor de la venta</th>
                   <th>Fuente</th>
                   <th>UTM</th>
-                  <th>Conf. WhatsApp</th>
                   <th>Estado GHL</th>
                   <th></th>
                 </tr>
@@ -210,7 +209,6 @@ export default async function Closers({ searchParams }: { searchParams: SearchPa
                     <td className="max-w-[200px] truncate text-[13px] text-text-muted" title={[a.lead?.utm_source, a.lead?.utm_medium, a.lead?.utm_campaign, a.lead?.utm_content, a.lead?.utm_term].filter(Boolean).join(' / ')}>
                       {[a.lead?.utm_campaign, a.lead?.utm_content].filter(Boolean).join(' · ') || '—'}
                     </td>
-                    <td><SiNo v={a.confirmada_whatsapp} /></td>
                     <td>{a.estado_ghl ? <span className={`tag ${a.estado_ghl === 'showed' ? 'tag-green' : a.estado_ghl === 'noshow' ? 'tag-red' : a.estado_ghl === 'cancelled' ? 'tag-gray' : 'tag-blue'}`}>{a.estado_ghl}</span> : '—'}</td>
                     <td><SourceDot source={a.source} /></td>
                   </tr>

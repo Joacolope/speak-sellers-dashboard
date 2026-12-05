@@ -43,7 +43,7 @@ async function entrantes(locationId: string, contactId: string, desde: number, h
 
 /**
  * Ordena el pipeline comercial de GHL según lo que dice el dashboard:
- * Compró → Cliente · Reserva → Reserva $ · llamada por venir → Agendado / Reunión Confirmada ·
+ * Compró → Cliente · Reserva → Reserva $ · llamada por venir → Agendado (Reunión Confirmada ya no se usa) ·
  * llamada pasada con asistencia → Seguimiento · no show o cancelada → Seguimiento ·
  * llamada pasada sin resultado: si el lead no escribió nada por WhatsApp entre 3 días antes y 1 día después → No show (y Seguimiento);
  * si escribió, queda en "Revisar" para que el closer cargue el resultado.
@@ -57,7 +57,7 @@ export async function ordenarPipeline(sb: SupabaseClient, dry = false, conChats 
   const p = await ghl<{ pipelines: { id: string; stages: Etapa[] }[] }>('/opportunities/pipelines', { locationId });
   const etapas = p.pipelines.find((x) => x.id === pipelineId)?.stages ?? [];
   const id = (re: RegExp) => etapas.find((e) => re.test(e.name))?.id;
-  const E = { agendado: id(/^agendad/i), confirmada: id(/confirmad/i), seguimiento: id(/seguimiento/i), reserva: id(/reserva/i), cliente: id(/cliente/i), revisar: id(/revisar/i) };
+  const E = { agendado: id(/^agendad/i), seguimiento: id(/seguimiento/i), reserva: id(/reserva/i), cliente: id(/cliente/i), revisar: id(/revisar/i) };
   const nombreEtapa = new Map(etapas.map((e) => [e.id, e.name]));
 
   // Todas las oportunidades del pipeline (de a 100)
@@ -79,7 +79,7 @@ export async function ordenarPipeline(sb: SupabaseClient, dry = false, conChats 
   const { data: leads, error: e1 } = await sb.from('leads').select('id, nombre, ghl_contact_id').not('ghl_contact_id', 'is', null);
   if (e1) throw new Error(`leads: ${e1.message}`);
   const leadPorContacto = new Map((leads ?? []).map((l) => [l.ghl_contact_id as string, l]));
-  const { data: agendas, error: e2 } = await sb.from('agendas').select('id, lead_id, fecha_llamada, asistio, compro, confirmada_whatsapp, notas').eq('ignorada', false);
+  const { data: agendas, error: e2 } = await sb.from('agendas').select('id, lead_id, fecha_llamada, asistio, compro, notas').eq('ignorada', false);
   if (e2) throw new Error(`agendas: ${e2.message}`);
   const porLead = new Map<string, typeof agendas>();
   for (const a of agendas ?? []) porLead.set(a.lead_id, [...(porLead.get(a.lead_id) ?? []), a]);
@@ -116,7 +116,7 @@ export async function ordenarPipeline(sb: SupabaseClient, dry = false, conChats 
       const ult = ags[0];
       const t = Date.parse(ult.fecha_llamada);
       if (t > ahora) {
-        destino = ult.confirmada_whatsapp || actual === E.confirmada ? E.confirmada : E.agendado;
+        destino = E.agendado; // Sin paso de confirmación: agendó → asistió
         motivo = 'llamada por venir';
       } else if (ult.asistio === 'Asistió') { destino = E.seguimiento; motivo = 'asistió y no compró todavía'; }
       else if (ult.asistio === 'No show' || ult.asistio === 'Canceló') { destino = E.seguimiento; motivo = ult.asistio === 'No show' ? 'no se presentó' : 'canceló'; }
