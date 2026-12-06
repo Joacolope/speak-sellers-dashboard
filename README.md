@@ -67,7 +67,7 @@ Los dashboards siguen `DESIGN_dashboards.md` (papel cálido, 95 % acromático, a
 
 ## Acceso y seguridad
 
-Login con clave (si `CLAVE_ADMIN` está cargada en Vercel: una clave por rol, sin Google) o con Google. Con Google entra quien esté en la tabla `usuarios` (se carga desde `ADMIN_EMAILS`, `EDITOR_EMAILS`, `LECTOR_EMAILS`). Admin y editor cargan datos; lector solo mira. Detalle de todas las capas al final de `docs/PUESTA_EN_MARCHA.md`.
+Login solo con Google. Entra quien esté en la tabla `usuarios` (se carga desde `ADMIN_EMAILS`, `EDITOR_EMAILS`, `LECTOR_EMAILS`). Admin y editor cargan datos; lector solo mira. Detalle de todas las capas al final de `docs/PUESTA_EN_MARCHA.md`.
 
 ## Estructura
 
