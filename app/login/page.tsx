@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { rutaSegura } from '@/lib/auth';
 import BotonGoogle from '@/components/BotonGoogle';
 import { EYEBROW, TITULO } from '@/lib/cliente';
+import { modoClave } from '@/lib/acceso';
 
 export const metadata = { title: `Ingresar · ${TITULO}` };
 export const dynamic = 'force-dynamic';
@@ -9,10 +10,12 @@ export const dynamic = 'force-dynamic';
 const MENSAJES: Record<string, string> = {
   no_autorizado: 'Ese email no tiene acceso. Pedile a un administrador que lo agregue.',
   google: 'No se pudo completar el ingreso con Google. Probá de nuevo.',
+  clave: 'Clave incorrecta.',
 };
 
 export default function LoginPage({ searchParams }: { searchParams: { error?: string; next?: string; falta?: string; salio?: string } }) {
   const next = rutaSegura(searchParams.next);
+  const conClave = modoClave();
   return (
     <main className="flex min-h-screen items-center justify-center px-4 py-12">
       <div className="card flex w-full max-w-md flex-col items-center gap-7 !p-10 text-center">
@@ -22,7 +25,7 @@ export default function LoginPage({ searchParams }: { searchParams: { error?: st
         <div className="flex flex-col items-center gap-2">
           <div className="eyebrow">{EYEBROW}</div>
           <h1 className="h2">{TITULO}</h1>
-          <p className="max-w-xs text-[15px] leading-relaxed text-text-muted">Ingresá con tu cuenta de Google. Solo entran los mails autorizados del equipo.</p>
+          <p className="max-w-xs text-[15px] leading-relaxed text-text-muted">{conClave ? 'Ingresá con la clave del equipo.' : 'Ingresá con tu cuenta de Google. Solo entran los mails autorizados del equipo.'}</p>
         </div>
 
         {searchParams.falta ? (
@@ -30,7 +33,16 @@ export default function LoginPage({ searchParams }: { searchParams: { error?: st
             La plataforma todavía no está conectada a la base de datos.
           </div>
         ) : (
-          <div className="w-full"><BotonGoogle next={next} /></div>
+          conClave ? (
+            <form method="POST" action="/auth/clave" className="flex w-full flex-col gap-3 text-left">
+              <input type="hidden" name="next" value={next} />
+              <input name="nombre" type="text" autoComplete="name" maxLength={40} placeholder="Tu nombre" className="input w-full" />
+              <input name="clave" type="password" autoComplete="current-password" required placeholder="Clave" className="input w-full" />
+              <button type="submit" className="btn-primary w-full !py-3">Entrar</button>
+            </form>
+          ) : (
+            <div className="w-full"><BotonGoogle next={next} /></div>
+          )
         )}
 
         {searchParams.error && <div className="bad text-[14px]">{MENSAJES[searchParams.error] ?? 'No se pudo ingresar.'}</div>}

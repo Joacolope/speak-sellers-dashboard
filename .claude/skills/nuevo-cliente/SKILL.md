@@ -34,7 +34,7 @@ Hacé estas preguntas en un solo mensaje. Con las respuestas se arma `cliente.js
 | 7 | ¿Corren anuncios en Meta? ¿Cuenta publicitaria? ¿Cómo se llaman las campañas que llevan al perfil (tipo "Follow Me") y las de webinar? | `meta.cuentaPublicitaria`, `meta.campanas` |
 | 8 | ¿Instagram del negocio y página de Facebook conectada? | `meta.instagram`, `meta.paginaId` |
 | 9 | ¿Qué preguntas tiene el formulario de agenda? (closer en actividad, comisiones, nicho, dato previo) | `formulario` (solo si los nombres difieren) |
-| 10 | ¿Emails de Google de quién administra, quién carga datos y quién solo mira? | env `ADMIN_EMAILS` / `EDITOR_EMAILS` / `LECTOR_EMAILS` |
+| 10 | ¿Ingreso con clave (default, sin Google) o con Google? Con clave: una por rol (admin, carga, solo mira). Con Google: emails de cada rol | env `CLAVE_ADMIN` / `CLAVE_EDITOR` / `CLAVE_LECTOR`, o `ADMIN_EMAILS` / `EDITOR_EMAILS` / `LECTOR_EMAILS` |
 | 11 | ¿Email de contacto para Privacidad/Términos? | `contacto` |
 
 Los IDs de GHL (sub-cuenta, calendarios, pipeline, usuarios) se pueden **descubrir** con el MCP de GHL
@@ -71,12 +71,13 @@ Con el MCP de Vercel (o la UI):
 2. **Supabase**: Vercel → proyecto → Storage → Create Database → Supabase (Free, región más cercana) → Connect Project (Production y Preview).
    Esto carga solas `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `POSTGRES_URL_NON_POOLING`. No hay MCP para este paso: es un clic en la UI.
 3. Variables (`create_project_env`, target production + preview, tipo sensitive para los secretos):
-   - `ADMIN_EMAILS`, `EDITOR_EMAILS`, `LECTOR_EMAILS`
+   - Ingreso con clave (default): `CLAVE_ADMIN` y, si hacen falta, `CLAVE_EDITOR` / `CLAVE_LECTOR` (8+ caracteres, distintas). Pasáselas al cliente por un canal privado, no por el chat.
+   - Solo si eligieron Google: `ADMIN_EMAILS`, `EDITOR_EMAILS`, `LECTOR_EMAILS`
    - `CRON_SECRET` y `CARGA_API_TOKEN`: generalos con `openssl rand -hex 32` **cada uno distinto**. Guardalos vos (el de carga lo vas a usar para verificar); no los pegues en el chat.
    - `GHL_TOKEN`, `GHL_WEBHOOK_SECRET` (otro `openssl rand -hex 32`), `META_TOKEN`, `MANYCHAT_TOKEN` a medida que los tengas.
 4. Redeploy. En el log del build tiene que decir `[db-setup] Cliente: <marca>` y `[db-setup] Schema aplicado. Usuarios activos: N`.
-5. **Login con Google**: seguir el paso 4 de `docs/PUESTA_EN_MARCHA.md` (Google Cloud → credencial OAuth, Supabase → Providers → Google, URL Configuration con el dominio de Vercel). Es manual, 10 minutos.
-6. Pedile al cliente que entre con su Google. Si ve el dashboard vacío, el login anda.
+5. **Login**: con clave no hay nada más que hacer. Solo si eligieron Google: seguir el paso 4 de `docs/PUESTA_EN_MARCHA.md` (Google Cloud → credencial OAuth, Supabase → Providers → Google, URL Configuration con el dominio de Vercel). Es manual, 10 minutos.
+6. Pedile al cliente que entre (con la clave o con su Google). Si ve el dashboard vacío, el login anda.
 
 ## 4. Conectar las fuentes
 

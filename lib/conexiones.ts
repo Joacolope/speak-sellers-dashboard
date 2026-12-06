@@ -8,6 +8,7 @@ import { cuentaAds } from './sync/meta';
 import { cuentaInstagram } from './sync/cuentaIg';
 import { vencimientoMeta } from './sync/vencimiento';
 import { fechaHora } from './format';
+import { modoClave } from './acceso';
 
 /**
  * Estado de cada conexión del dashboard, en vivo. Es lo que ve un admin en /conexiones para saber
@@ -67,6 +68,14 @@ export async function estadoConexiones(): Promise<Conexion[]> {
   })();
 
   const usuarios: Promise<Conexion> = (async () => {
+    if (modoClave()) {
+      const hay = (r: string) => Boolean(process.env[`CLAVE_${r}`]?.trim());
+      return {
+        clave: 'usuarios', nombre: 'Acceso con clave', estado: 'ok',
+        detalle: `Claves cargadas: admin${hay('EDITOR') ? ' · editor' : ''}${hay('LECTOR') ? ' · lector' : ''}`,
+        arreglo: 'Se cambian en Vercel (CLAVE_ADMIN, CLAVE_EDITOR, CLAVE_LECTOR) y Redeploy. Al cambiar una, los que entraron con la vieja tienen que volver a entrar.',
+      };
+    }
     if (!sb) return { clave: 'usuarios', nombre: 'Usuarios con acceso', estado: 'falta', detalle: 'Sin base no hay lista de usuarios.' };
     try {
       const { data } = await conTiempo(Promise.resolve(sb.from('usuarios').select('rol').eq('activo', true)));

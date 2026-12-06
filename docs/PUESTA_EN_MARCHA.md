@@ -25,7 +25,10 @@ Si trabajás con Claude Code, la skill **`/nuevo-cliente`** hace de guía paso a
 
 | Variable | Valor |
 |---|---|
-| `ADMIN_EMAILS` | Emails de Google de quienes administran, separados por coma |
+| `CLAVE_ADMIN` | **Ingreso con clave (recomendado, sin Google).** Clave de quienes administran, 8+ caracteres. Si está cargada, el login pasa a ser con clave y se saltea el paso 4 |
+| `CLAVE_EDITOR` | Clave de quienes cargan datos (opcional) |
+| `CLAVE_LECTOR` | Clave de quienes solo miran (opcional) |
+| `ADMIN_EMAILS` | Solo con login de Google: emails de quienes administran, separados por coma |
 | `EDITOR_EMAILS` | Quienes cargan datos pero no administran |
 | `LECTOR_EMAILS` | Quienes solo miran |
 | `CRON_SECRET` | Texto aleatorio de 40+ caracteres (`openssl rand -hex 32`) |
@@ -52,6 +55,8 @@ Después: **Deployments** → los tres puntos del último → **Redeploy**. En e
 
 **b) Supabase (activar Google)**
 
+> Con `CLAVE_ADMIN` cargada, este paso no hace falta: se entra con la clave en `/login`.
+
 1. Dashboard de Supabase → **Authentication** → **Sign In / Providers** → **Google** → activar → pegar Client ID y secret.
 2. **Authentication** → **URL Configuration**: **Site URL** = `https://<dominio>.vercel.app`; **Redirect URLs** = `https://<dominio>.vercel.app/auth/callback`.
 3. **Sign In / Providers** → desactivar **Email** (solo se entra con Google).
@@ -67,7 +72,8 @@ Listo: entrá a la URL con un email de `ADMIN_EMAILS`.
 
 ## Después
 
-- **Agregar o sacar gente**: sumá el email a `ADMIN_EMAILS` / `EDITOR_EMAILS` / `LECTOR_EMAILS` y redeployá, o editá la tabla `usuarios` en Supabase (`activo = false` para sacar a alguien; el script nunca baja roles ni borra).
+- **Con clave**: para sacar a alguien, cambiá la clave de su rol en Vercel y redeployá; todos los de ese rol vuelven a entrar con la nueva.
+- **Agregar o sacar gente (Google)**: sumá el email a `ADMIN_EMAILS` / `EDITOR_EMAILS` / `LECTOR_EMAILS` y redeployá, o editá la tabla `usuarios` en Supabase (`activo = false` para sacar a alguien; el script nunca baja roles ni borra).
 - **Cambiar closers, objetivos o IDs**: editá `cliente.json` y hacé push. Un closer que se va: `"activo": false` (conserva su historial).
 - **Migración de una planilla**: adaptá `scripts/migrar.ts` o cargá con `POST /api/cargar` (ver `docs/CARGA_POR_CLAUDE.md`).
 

@@ -1,11 +1,13 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createServerClient } from '@supabase/ssr';
+import { COOKIE_ACCESO, leerCookieAcceso, modoClave } from '@/lib/acceso';
 
 /*
  * Primera barrera de seguridad (la segunda está en cada página y endpoint):
  *  1. Bloquea pedidos que cambian datos si vienen de otro sitio (CSRF).
  *  2. Exige sesión de Google válida (verificada contra Supabase, no solo leída de la cookie).
  *  3. Exige que el email esté en la tabla `usuarios` y activo.
+ * Modo clave (CLAVE_ADMIN cargada en Vercel): en vez de 2 y 3, exige la cookie firmada del ingreso con clave.
  */
 
 const PUBLICAS = ['/login', '/auth/', '/privacidad', '/terminos', '/bienvenida'];
@@ -88,6 +90,20 @@ export async function middleware(req: NextRequest) {
   if (!url() || !anon() || !service()) {
     if (process.env.VERCEL_ENV) return pathname === '/' ? NextResponse.rewrite(new URL('/bienvenida', req.url)) : aLogin(req, { falta: '1' });
     return NextResponse.next();
+  }
+
+  // Modo clave: sin Google ni tabla de usuarios. La cookie firmada dice el rol.
+  if (modoClave()) {
+    const u = await leerCookieAcceso(req.cookies.get(COOKIE_ACCESO)?.value);
+    if (!u) {
+      if (pathname.startsWith('/api/')) return NextResponse.json({ error: 'Iniciá sesión' }, { status: 401 });
+      const r = aLogin(req, pathname === '/' ? {} : { next: pathname + req.nextUrl.search });
+      if (req.cookies.get(COOKIE_ACCESO)) r.cookies.delete(COOKIE_ACCESO);
+      return r;
+    }
+    const hc = new Headers(req.headers);
+    hc.set('x-ss-sesion', await firmarSesion(u));
+    return NextResponse.next({ request: { headers: hc } });
   }
 
   // 2. Sesión: refresca cookies y valida el usuario contra Supabase
