@@ -365,6 +365,8 @@ create table if not exists angulos (
 
 -- De dónde sale el dato del ángulo (chat del equipo, ManyChat, Instagram, lo dijo alguien)
 alter table angulos add column if not exists fuente text;
+-- Canal del ángulo: el contenido orgánico (Marketing) y los anuncios del webinar (Anuncios) se miden por separado
+alter table angulos add column if not exists canal text not null default 'organico' check (canal in ('organico','webinar'));
 
 create table if not exists log_agente (
   id uuid primary key default gen_random_uuid(),

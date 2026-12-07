@@ -2,6 +2,9 @@ import { Suspense, type ReactNode } from 'react';
 import Filtros from '@/components/Filtros';
 import { DemoBanner, Seccion, SourceDot, Tag, Vacio } from '@/components/ui';
 import { getBundle } from '@/lib/data';
+import { getSesion, puede } from '@/lib/auth';
+import { cruzarAngulos, rankingAngulos } from '@/lib/angulos';
+import AngulosWebinar from '@/components/AngulosWebinar';
 import { leerFiltros, periodoAnterior, type SearchParams } from '@/lib/filtros';
 import { mesesDisponibles, enPeriodo } from '@/lib/metrics';
 import { fechaCorta, fechaHora, hoyAR, mesAnterior, mesCorto, mesDe, num, pct, usd } from '@/lib/format';
@@ -100,6 +103,9 @@ export default async function Anuncios({ searchParams }: { searchParams: SearchP
   const webinars = resumenWebinars(bundle, f);
   const w = totalWebinars(webinars);
   const prox = proximoWebinar(bundle, hoyAR());
+  const editor = puede(await getSesion(), 'editor');
+  const cruce = cruzarAngulos(bundle);
+  const angulosWebinar = rankingAngulos(bundle.angulos.filter((a) => a.canal === 'webinar'), cruce);
 
   return (
     <>
@@ -109,6 +115,8 @@ export default async function Anuncios({ searchParams }: { searchParams: SearchP
           <div className="eyebrow">Anuncios</div>
           <h1 className="h1 mt-2">Meta Ads</h1>
         </div>
+        {typeof searchParams.ok === 'string' && <div className="ok text-[14px]">{searchParams.ok}</div>}
+        {typeof searchParams.error === 'string' && <div className="bad text-[14px]">{searchParams.error}</div>}
         <Suspense>
           <Filtros filtros={f} meses={meses} mostrarCloser={false} mostrarFuente={false} />
         </Suspense>
@@ -227,6 +235,8 @@ export default async function Anuncios({ searchParams }: { searchParams: SearchP
           </>
         ) : !prox && <Vacio texto="No hubo webinars este mes. Se cargan en Cargar → Webinar." />}
       </Seccion>
+
+      <AngulosWebinar angulos={angulosWebinar} cruce={cruce} editor={editor} />
 
       <Seccion eyebrow="Daily Webinar Tracker" titulo="Anuncios de webinar · día por día">
         {web.length ? (

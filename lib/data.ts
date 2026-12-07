@@ -115,7 +115,7 @@ export async function cargarBundle(): Promise<RawBundle> {
       pct_respuesta: r.pct_respuesta == null ? null : Number(r.pct_respuesta),
     })) as RawBundle['respuestaSemanal'],
     comisionesPlataformas: (comPlat.data ?? []).map((c) => ({ ...c, porcentaje: Number(c.porcentaje), fijo: Number(c.fijo) })) as RawBundle['comisionesPlataformas'],
-    angulos: (angulos.error ? [] : angulos.data ?? []).map((a) => ({ ...a, palabras_clave: a.palabras_clave ?? [] })) as RawBundle['angulos'],
+    angulos: (angulos.error ? [] : angulos.data ?? []).map((a) => ({ ...a, palabras_clave: a.palabras_clave ?? [], canal: a.canal === 'webinar' ? 'webinar' : 'organico' })) as RawBundle['angulos'],
     log: logs,
     actualizaciones,
   };

@@ -1,7 +1,7 @@
 import { tagsDeLaVenta } from './manychat';
 import { esVenta } from './metrics';
 import { piezasDelLead, reelsConDueño } from './recorrido';
-import { ETAPAS, type Angulo, type Etapa, type RawBundle } from './types';
+import { ETAPAS, type Angulo, type CanalAngulo, type Etapa, type Lead, type RawBundle } from './types';
 
 const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim();
 
@@ -26,18 +26,30 @@ export interface CruceAngulo {
   listaReels: { titulo: string; url: string | null; views: number }[];
   /** Piezas de contenido donde se habló del ángulo (de las etiquetas de ManyChat con fecha), con su link si se encontró */
   piezas: { fecha: string; nombre: string; url: string | null }[];
+  /** Solo orgánico: compradores que tocaron el ángulo pero entraron por el webinar (se cuentan en Anuncios, no acá) */
+  porWebinar: string[];
   /** Para sumar por etapa sin contar dos veces */
   idsReels: string[];
   idsAgendas: string[];
 }
 
-const VACIO = (): CruceAngulo => ({ reels: 0, views: 0, comentarios: 0, seguidores: 0, agendas: 0, ventas: 0, cash: 0, quienes: [], etiquetas: [], origenes: [], leads: [], listaReels: [], piezas: [], idsReels: [], idsAgendas: [] });
+const VACIO = (): CruceAngulo => ({ reels: 0, views: 0, comentarios: 0, seguidores: 0, agendas: 0, ventas: 0, cash: 0, quienes: [], etiquetas: [], origenes: [], leads: [], listaReels: [], piezas: [], porWebinar: [], idsReels: [], idsAgendas: [] });
+
+/** El lead entró por el webinar: funnel/fuente Webinar o UTM/primer contacto de una campaña de webinar. */
+export function vinoPorWebinar(l: Lead | null | undefined): boolean {
+  if (!l) return false;
+  if (l.funnel === 'Webinar' || l.fuente === 'Webinar') return true;
+  return [l.utm_campaign, l.primer_punto_contacto].some((v) => /webinar/.test(norm(String(v ?? ''))));
+}
 
 /**
- * Cruza cada ángulo con lo que ya hay en el dashboard, por sus palabras clave:
- * - reels de Instagram (título) → views, comentarios y seguidores;
- * - etiquetas de ManyChat y origen de los leads (fuente, funnel, primer contacto, UTM) → agendas, ventas y cobrado.
- * Lo cobrado de cada venta se reparte en partes iguales entre todos los ángulos que tocó ese lead,
+ * Cruza cada ángulo con lo que ya hay en el dashboard, por sus palabras clave. Los dos canales no se mezclan:
+ * - Orgánico (Marketing): reels de Instagram (título) → views, comentarios y seguidores; etiquetas de ManyChat y
+ *   origen orgánico del lead → agendas, ventas y cobrado. Las ventas que entraron por el webinar no suman acá:
+ *   quedan listadas aparte (porWebinar).
+ * - Webinar (Anuncios): solo leads que entraron por el webinar, por su UTM y primer contacto (nombre del anuncio).
+ *   Ni reels ni ManyChat.
+ * Lo cobrado de cada venta se reparte en partes iguales entre los ángulos del mismo canal que tocó ese lead,
  * así la suma de los ángulos da lo cobrado real y no se cuenta la misma plata dos veces.
  */
 export function cruzarAngulos(b: RawBundle): Map<string, CruceAngulo> {
@@ -58,7 +70,8 @@ export function cruzarAngulos(b: RawBundle): Map<string, CruceAngulo> {
     const c = VACIO();
     if (claves.length) {
       const toca = (t: string) => claves.some((k) => norm(t).includes(k));
-      for (const r of reels) {
+      const organico = a.canal !== 'webinar';
+      if (organico) for (const r of reels) {
         if (!toca(r.titulo ?? '')) continue;
         c.reels++;
         c.views += r.views ?? 0;
@@ -69,17 +82,23 @@ export function cruzarAngulos(b: RawBundle): Map<string, CruceAngulo> {
       }
       c.listaReels.sort((x, y) => y.views - x.views);
       // Piezas donde se habló del ángulo (los webinars no van: no son piezas de contenido)
-      if (!/webinar/.test(norm(a.nombre))) {
+      if (organico && !/webinar/.test(norm(a.nombre))) {
         for (const p of todasLasPiezas.values()) if (toca(p.nombre) && !/webinar/.test(norm(p.nombre))) c.piezas.push(p);
         c.piezas.sort((x, y) => y.fecha.localeCompare(x.fecha));
       }
       for (const ag of b.agendas) {
         const l = ag.lead;
-        const coinciden = tagsDeLaVenta(l).filter(toca);
-        // También por de dónde vino el lead: así "webinar" junta a todos los que entraron por un webinar
+        const webinar = vinoPorWebinar(l);
+        // Orgánico: etiquetas de ManyChat + origen; webinar: solo el origen (UTM y primer contacto con el nombre del anuncio)
+        const coinciden = organico ? tagsDeLaVenta(l).filter(toca) : [];
         const origen = [l?.fuente, l?.funnel, l?.primer_punto_contacto, l?.utm_campaign, l?.utm_content]
           .filter((v): v is NonNullable<typeof v> => Boolean(v)).map(String).filter(toca);
         if (!coinciden.length && !origen.length) continue;
+        if (organico && webinar) {
+          if (esVenta(ag) && l?.nombre && !c.porWebinar.includes(l.nombre)) c.porWebinar.push(l.nombre);
+          continue;
+        }
+        if (!organico && !webinar) continue;
         for (const o of origen) if (!c.origenes.includes(o)) c.origenes.push(o);
         c.agendas++;
         c.idsAgendas.push(ag.id);
@@ -89,7 +108,7 @@ export function cruzarAngulos(b: RawBundle): Map<string, CruceAngulo> {
     out.set(a.id, c);
   }
 
-  // Entre cuántos ángulos se reparte cada llamada
+  // Entre cuántos ángulos se reparte cada llamada (cada llamada cae en un solo canal, así que el reparto queda dentro de ese canal)
   const entre = new Map<string, number>();
   for (const c of out.values()) for (const id of c.idsAgendas) entre.set(id, (entre.get(id) ?? 0) + 1);
   const agendaPorId = new Map(b.agendas.map((ag) => [ag.id, ag]));
@@ -132,11 +151,11 @@ export interface EtapaEmbudo {
 }
 
 /** Totales por etapa del embudo. Un reel o una llamada que toca dos ángulos de la misma etapa cuenta una sola vez; lo cobrado es la suma de las partes de sus ángulos. */
-export function embudoPorEtapa(b: RawBundle, cruce: Map<string, CruceAngulo>): EtapaEmbudo[] {
+export function embudoPorEtapa(b: RawBundle, cruce: Map<string, CruceAngulo>, canal: CanalAngulo = 'organico'): EtapaEmbudo[] {
   const reelPorId = new Map(b.piezas.map((p) => [p.ig_media_id, p]));
   const agendaPorId = new Map(b.agendas.map((a) => [a.id, a]));
   return ETAPAS.map((etapa) => {
-    const lista = b.angulos.filter((a) => a.etapa === etapa && a.estado !== 'Descartado');
+    const lista = b.angulos.filter((a) => a.canal === canal && a.etapa === etapa && a.estado !== 'Descartado');
     const idsReels = new Set(lista.flatMap((a) => cruce.get(a.id)?.idsReels ?? []));
     const idsAgendas = new Set(lista.flatMap((a) => cruce.get(a.id)?.idsAgendas ?? []));
     const reels = Array.from(idsReels).map((id) => reelPorId.get(id)!).filter(Boolean);

@@ -443,11 +443,12 @@ export function sampleBundle(): RawBundle {
     ],
     // Ángulos de comunicación de ejemplo (en la real se cargan en Marketing)
     angulos: [
-      { id: 'ang-1', nombre: 'Cobrar el precio al principio de la llamada', etapa: 'MOFU', estado: 'Funcionando', tipo: 'Solución', formato: 'Reel', hook: '«Si decís el precio al final, ya perdiste la venta»', resultado: '3 ventas con la etiqueta · reel con 170 comentarios', palabras_clave: ['precio al principio'], source: 'manual' },
-      { id: 'ang-2', nombre: 'CTA INFO: pedí el recurso por DM', etapa: 'BOFU', estado: 'Funcionando', tipo: 'Oferta', formato: 'Post', hook: 'Comentá INFO y te paso cómo trabajamos', palabras_clave: ['cta info'], source: 'manual' },
-      { id: 'ang-3', nombre: 'Closer que cobra 10k al mes: un día normal', etapa: 'TOFU', estado: 'Probando', tipo: 'Identidad', formato: 'Reel', palabras_clave: ['clase'], source: 'manual' },
-      { id: 'ang-4', nombre: 'Pago en la llamada', etapa: 'BOFU', estado: 'Probando', tipo: 'Objeción', formato: 'Historia', palabras_clave: ['pago en llamada'], source: 'manual' },
-      { id: 'ang-5', nombre: 'Vender sin presión', etapa: 'TOFU', estado: 'Descartado', tipo: 'Problema', formato: 'Anuncio', resultado: 'CPM alto y pocos seguidores', palabras_clave: [], source: 'manual' },
+      { id: 'ang-1', canal: 'organico', nombre: 'Cobrar el precio al principio de la llamada', etapa: 'MOFU', estado: 'Funcionando', tipo: 'Solución', formato: 'Reel', hook: '«Si decís el precio al final, ya perdiste la venta»', resultado: '3 ventas con la etiqueta · reel con 170 comentarios', palabras_clave: ['precio al principio'], source: 'manual' },
+      { id: 'ang-2', canal: 'organico', nombre: 'CTA INFO: pedí el recurso por DM', etapa: 'BOFU', estado: 'Funcionando', tipo: 'Oferta', formato: 'Post', hook: 'Comentá INFO y te paso cómo trabajamos', palabras_clave: ['cta info'], source: 'manual' },
+      { id: 'ang-3', canal: 'organico', nombre: 'Closer que cobra 10k al mes: un día normal', etapa: 'TOFU', estado: 'Probando', tipo: 'Identidad', formato: 'Reel', palabras_clave: ['clase'], source: 'manual' },
+      { id: 'ang-4', canal: 'organico', nombre: 'Pago en la llamada', etapa: 'BOFU', estado: 'Probando', tipo: 'Objeción', formato: 'Historia', palabras_clave: ['pago en llamada'], source: 'manual' },
+      { id: 'ang-6', canal: 'webinar', nombre: 'Casos de éxito de alumnos (anuncio)', etapa: 'TOFU', estado: 'Funcionando', tipo: 'Prueba social', formato: 'Anuncio', hook: 'De 1.500 a 6.000 por mes en 90 días', palabras_clave: ['caso de alumno'], source: 'manual' },
+      { id: 'ang-5', canal: 'organico', nombre: 'Vender sin presión', etapa: 'TOFU', estado: 'Descartado', tipo: 'Problema', formato: 'Anuncio', resultado: 'CPM alto y pocos seguidores', palabras_clave: [], source: 'manual' },
     ],
     // Tiempo de respuesta semanal de ejemplo (en la real se copia de Meta Business Suite)
     respuestaSemanal: [

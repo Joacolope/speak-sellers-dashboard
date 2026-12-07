@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { refrescarDatos } from '@/lib/data';
 import { supabase } from '@/lib/supabase';
 import { exigir } from '@/lib/auth';
-import { ESTADOS_ANGULO, ETAPAS } from '@/lib/types';
+import { CANALES_ANGULO, ESTADOS_ANGULO, ETAPAS } from '@/lib/types';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const texto = (v: unknown, max: number) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : null);
@@ -16,8 +16,9 @@ const palabras = (v: unknown): string[] =>
 /**
  * Ángulos de comunicación (pestaña Marketing). Form-data con sesión de editor, o JSON con
  * "Authorization: Bearer $CARGA_API_TOKEN".
- *  accion=alta    → nombre, etapa (TOFU/MOFU/BOFU), estado, tipo, formato, hook, resultado, fuente, url, palabras_clave, notas
- *  accion=editar  → id + los mismos campos (los que vienen vacíos se borran)
+ *  accion=alta    → nombre, etapa (TOFU/MOFU/BOFU), estado, canal (organico | webinar; por defecto organico), tipo, formato, hook, resultado, fuente, url, palabras_clave, notas
+ *  accion=editar  → id + los mismos campos (los que vienen vacíos se borran; si no viene canal, queda el que tenía)
+ * Orgánico se ve en Marketing; webinar (anuncios que llevan al webinar) en Anuncios. No se mezclan.
  *  accion=estado  → id, estado
  *  accion=etapa   → id, etapa (TOFU/MOFU/BOFU)
  * GET (mismo permiso) → lista de ángulos con su id
@@ -31,7 +32,9 @@ async function manejarPOST(req: NextRequest) {
 
   const volver = (q: Record<string, string>) => {
     if (!esForm) return NextResponse.json(q, { status: q.error ? 400 : 200 });
-    const url = new URL('/marketing', req.url);
+    // Desde el formulario vuelve a la página del canal: webinar → Anuncios, orgánico → Marketing
+    const url = new URL(d.canal === 'webinar' ? '/anuncios' : '/marketing', req.url);
+    url.hash = d.canal === 'webinar' ? 'angulos-webinar' : '';
     for (const [k, v] of Object.entries(q)) url.searchParams.set(k, v);
     return NextResponse.redirect(url, 303);
   };
@@ -73,12 +76,15 @@ async function manejarPOST(req: NextRequest) {
   if (!(ETAPAS as readonly string[]).includes(etapa)) return volver({ error: 'La etapa tiene que ser TOFU, MOFU o BOFU' });
   const url = texto(d.url, 500);
   if (url && !/^https?:\/\//i.test(url)) return volver({ error: 'El link tiene que empezar con https://' });
+  const canalCrudo = typeof d.canal === 'string' && d.canal ? d.canal : accion === 'alta' ? 'organico' : null;
+  if (canalCrudo !== null && !(CANALES_ANGULO as readonly string[]).includes(canalCrudo)) return volver({ error: 'El canal tiene que ser organico o webinar' });
 
   const fila = {
     nombre, etapa, estado,
     tipo: texto(d.tipo, 60), formato: texto(d.formato, 60), hook: texto(d.hook, 500), resultado: texto(d.resultado, 1000),
     url, palabras_clave: palabras(d.palabras_clave), notas: texto(d.notas, 2000), fuente: texto(d.fuente, 200),
     source: 'manual', editado_por: auth.quien, updated_at: new Date().toISOString(),
+    ...(canalCrudo ? { canal: canalCrudo } : {}),
   };
   const { error } = accion === 'editar'
     ? await sb.from('angulos').update(fila).eq('id', id)
@@ -91,7 +97,7 @@ async function manejarPOST(req: NextRequest) {
 export async function GET() {
   const auth = await exigir('editor', { permitirToken: true });
   if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
-  const { data, error } = await supabase().from('angulos').select('id, nombre, etapa, estado, tipo, formato, hook, resultado, url, palabras_clave, notas, fuente').order('nombre');
+  const { data, error } = await supabase().from('angulos').select('id, nombre, etapa, estado, canal, tipo, formato, hook, resultado, url, palabras_clave, notas, fuente').order('nombre');
   if (error) return NextResponse.json({ error: 'No se pudo leer' }, { status: 500 });
   return NextResponse.json(data ?? []);
 }

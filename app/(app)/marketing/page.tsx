@@ -3,7 +3,8 @@ import { getBundle } from '@/lib/data';
 import { getSesion, puede } from '@/lib/auth';
 import { num, usd } from '@/lib/format';
 import { cruzarAngulos, embudoPorEtapa, rankingAngulos, type CruceAngulo } from '@/lib/angulos';
-import { ESTADOS_ANGULO, ETAPAS, type Angulo, type Etapa } from '@/lib/types';
+import { type Angulo, type Etapa } from '@/lib/types';
+import { CamposAngulo, ListasAngulo } from '@/components/AnguloCampos';
 
 export const dynamic = 'force-dynamic';
 
@@ -13,42 +14,6 @@ const ETAPA: Record<Etapa, { color: string; tag: string; ancho: string }> = {
   BOFU: { color: 'var(--green)', tag: 'tag-green', ancho: '72%' },
 };
 const TAG_ESTADO = { Funcionando: 'tag-green', Probando: 'tag-yellow', Descartado: 'tag-gray' } as const;
-const TIPOS = ['Problema', 'Solución', 'Prueba social', 'Oferta', 'Objeción', 'Identidad', 'Autoridad', 'Historia personal'];
-const FORMATOS = ['Reel', 'Historia', 'Anuncio', 'Carrusel', 'Post', 'DM', 'Webinar', 'YouTube'];
-const FUENTES = ['ManyChat (etiquetas)', 'Chat del equipo', 'Instagram', 'Anuncios de Meta', 'Llamadas de venta'];
-
-const Campo = ({ label, ayuda, ancho, children }: { label: string; ayuda?: string; ancho?: boolean; children: React.ReactNode }) => (
-  <label className={`flex flex-col gap-1.5 text-[13px] text-text-muted ${ancho ? 'sm:col-span-2' : ''}`}>
-    {label}
-    {children}
-    {ayuda && <span className="text-[12px] text-text-disabled">{ayuda}</span>}
-  </label>
-);
-
-/** Campos del ángulo: los mismos para cargar uno nuevo y para editar. */
-function CamposAngulo({ a }: { a?: Angulo }) {
-  return (
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-      <Campo label="Ángulo" ancho><input className="input" name="nombre" required defaultValue={a?.nombre} placeholder="Ej.: Decir el precio al principio de la llamada" /></Campo>
-      <Campo label="Etapa del embudo">
-        <select className="input" name="etapa" defaultValue={a?.etapa ?? 'TOFU'}>{ETAPAS.map((e) => <option key={e} value={e}>{e}</option>)}</select>
-      </Campo>
-      <Campo label="¿Funciona?">
-        <select className="input" name="estado" defaultValue={a?.estado ?? 'Probando'}>{ESTADOS_ANGULO.map((e) => <option key={e} value={e}>{e}</option>)}</select>
-      </Campo>
-      <Campo label="Tipo"><input className="input" name="tipo" list="tipos-angulo" defaultValue={a?.tipo ?? ''} placeholder="Problema, Solución, Objeción…" /></Campo>
-      <Campo label="Formato"><input className="input" name="formato" list="formatos-angulo" defaultValue={a?.formato ?? ''} placeholder="Reel, Historia, Anuncio…" /></Campo>
-      <Campo label="Hook / frase" ancho><input className="input" name="hook" defaultValue={a?.hook ?? ''} placeholder="La frase con la que abre" /></Campo>
-      <Campo label="Palabras clave" ayuda="Separadas por coma. Con esto se cruza solo con los reels, las etiquetas de ManyChat y el origen de los leads." ancho>
-        <input className="input" name="palabras_clave" defaultValue={a?.palabras_clave.join(', ') ?? ''} placeholder="precio al principio, cta info" />
-      </Campo>
-      <Campo label="De dónde sale el dato"><input className="input" name="fuente" list="fuentes-angulo" defaultValue={a?.fuente ?? ''} placeholder="Chat del equipo, ManyChat…" /></Campo>
-      <Campo label="Link a la pieza"><input className="input" name="url" type="url" defaultValue={a?.url ?? ''} placeholder="https://www.instagram.com/reel/…" /></Campo>
-      <Campo label="Por qué funciona (evidencia)" ancho><input className="input" name="resultado" defaultValue={a?.resultado ?? ''} placeholder="Ej.: 170 comentarios, 3 agendas en 2 días" /></Campo>
-      <Campo label="Notas" ancho><input className="input" name="notas" defaultValue={a?.notas ?? ''} /></Campo>
-    </div>
-  );
-}
 
 const Numero = ({ valor, label }: { valor: string; label: string }) => (
   <div className="flex flex-col gap-1">
@@ -74,13 +39,16 @@ function Evidencia({ a, c }: { a: Angulo; c: CruceAngulo }) {
     l.chat
       ? <a className="text-[var(--accent)] hover:underline" href={l.chat} target="_blank" rel="noopener noreferrer" title="Abrir la conversación en ManyChat">{l.nombre}{l.compro ? ` · ${monto(l)}` : ''} ↗</a>
       : <span className="text-text-muted">{l.nombre}{l.compro ? ` · ${monto(l)}` : ''}</span>;
-  const hay = c.leads.length > 0 || c.listaReels.length > 0 || c.piezas.length > 0 || a.url || a.fuente || a.resultado;
+  const hay = c.leads.length > 0 || c.porWebinar.length > 0 || c.listaReels.length > 0 || c.piezas.length > 0 || a.url || a.fuente || a.resultado;
   if (!hay) return <div className="text-[13px] text-text-disabled">Todavía sin conversaciones ni reels que coincidan con: {a.palabras_clave.join(', ') || 'sin palabras clave'}.</div>;
   return (
     <div className="flex flex-col gap-4 rounded-xl bg-[var(--surface-2)] p-5">
       <div className="text-[13px] text-text-muted">En qué se basa</div>
       {compraron.length > 0 && <Fila titulo="Compraron (su parte)">{compraron.map((l) => <Lead key={l.nombre} l={l} />)}</Fila>}
       {agendaron.length > 0 && <Fila titulo="Agendaron">{agendaron.map((l) => <Lead key={l.nombre} l={l} />)}</Fila>}
+      {c.porWebinar.length > 0 && (
+        <Fila titulo="Entraron por el webinar (no suman acá)">{c.porWebinar.map((n) => <span key={n} className="text-text-muted">{n}</span>)}</Fila>
+      )}
       {c.origenes.length > 0 && (
         <Fila titulo="Origen del lead">{c.origenes.map((t) => <span key={t} className="tag tag-gray">{t}</span>)}</Fila>
       )}
@@ -119,8 +87,10 @@ export default async function Marketing({ searchParams }: { searchParams: { ok?:
   const bundle = await getBundle();
   const editor = puede(await getSesion(), 'editor');
   const cruce = cruzarAngulos(bundle);
-  const embudo = embudoPorEtapa(bundle, cruce);
-  const ranking = rankingAngulos(bundle.angulos, cruce);
+  // Solo ángulos orgánicos: los de los anuncios del webinar se miden en Anuncios
+  const organicos = bundle.angulos.filter((a) => a.canal === 'organico');
+  const embudo = embudoPorEtapa(bundle, cruce, 'organico');
+  const ranking = rankingAngulos(organicos, cruce);
 
   return (
     <>
@@ -129,15 +99,13 @@ export default async function Marketing({ searchParams }: { searchParams: { ok?:
         <div className="eyebrow">Marketing</div>
         <h1 className="h1">Ángulos de comunicación</h1>
         <p className="max-w-3xl text-[15px] text-text-muted">
-          Qué mensajes estamos usando, en qué parte del embudo va cada uno y cuáles terminan en ventas.
+          Qué mensajes del contenido orgánico estamos usando, en qué parte del embudo va cada uno y cuáles terminan en ventas. Los ángulos de los anuncios del webinar están aparte, en Anuncios.
         </p>
         {searchParams.ok && <div className="ok text-[14px]">{searchParams.ok}</div>}
         {searchParams.error && <div className="bad text-[14px]">{searchParams.error}</div>}
       </div>
 
-      <datalist id="tipos-angulo">{TIPOS.map((t) => <option key={t} value={t} />)}</datalist>
-      <datalist id="formatos-angulo">{FORMATOS.map((t) => <option key={t} value={t} />)}</datalist>
-      <datalist id="fuentes-angulo">{FUENTES.map((t) => <option key={t} value={t} />)}</datalist>
+      <ListasAngulo />
 
       <Seccion eyebrow="Embudo" titulo="Por etapa">
         <div className="card flex flex-col items-center gap-3 !p-6">
@@ -178,7 +146,7 @@ export default async function Marketing({ searchParams }: { searchParams: { ok?:
           })}
         </div>
         <p className="text-[13px] text-text-disabled">
-          Tocá la flecha de cada etapa para ver sus ángulos. Views: reels de Instagram con las palabras clave del ángulo. Agendas, ventas y cobrado: leads con esas palabras en sus etiquetas de ManyChat o en su origen (fuente, primer contacto, UTM). Si un lead tocó varios ángulos, lo que pagó se reparte en partes iguales entre ellos: la venta cuenta en cada uno, pero la plata no se repite.
+          Tocá la flecha de cada etapa para ver sus ángulos. Views: reels de Instagram con las palabras clave del ángulo. Agendas, ventas y cobrado: leads orgánicos con esas palabras en sus etiquetas de ManyChat o en su origen (fuente, primer contacto, UTM). Las ventas que entraron por el webinar no suman acá: se cuentan en Anuncios → Ángulos del webinar. Si un lead tocó varios ángulos, lo que pagó se reparte en partes iguales entre ellos: la venta cuenta en cada uno, pero la plata no se repite.
         </p>
       </Seccion>
 
@@ -188,7 +156,7 @@ export default async function Marketing({ searchParams }: { searchParams: { ok?:
             <summary className="cursor-pointer text-[15px] text-text">+ Nuevo ángulo</summary>
             <form method="POST" action="/api/angulos" className="mt-5 flex flex-col gap-4">
               <input type="hidden" name="accion" value="alta" />
-              <CamposAngulo />
+              <CamposAngulo canal="organico" />
               <div className="flex justify-end"><button className="btn-primary" type="submit">Guardar ángulo</button></div>
             </form>
           </details>
@@ -229,11 +197,12 @@ export default async function Marketing({ searchParams }: { searchParams: { ok?:
                   <form method="POST" action="/api/angulos" className="mt-4 flex flex-col gap-4">
                     <input type="hidden" name="accion" value="editar" />
                     <input type="hidden" name="id" value={a.id} />
-                    <CamposAngulo a={a} />
+                    <CamposAngulo a={a} canal="organico" />
                     <div className="flex justify-end"><button className="btn-primary" type="submit">Guardar cambios</button></div>
                   </form>
                   <form method="POST" action="/api/angulos" className="mt-2 flex justify-end">
                     <input type="hidden" name="accion" value="borrar" />
+                    <input type="hidden" name="canal" value="organico" />
                     <input type="hidden" name="id" value={a.id} />
                     <button className="btn-secondary" type="submit">Borrar ángulo</button>
                   </form>

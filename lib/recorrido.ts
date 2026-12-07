@@ -65,7 +65,7 @@ export function piezasDelLead(lead: Lead | null | undefined, reels: OrganicoPiez
     // Varios reels ese día: se descartan los que ya nombra otra pieza
     const libres = mismoDia.length > 1 && dueños ? mismoDia.filter((r) => !r.url || !dueños.has(r.url) || dueños.get(r.url) === nombre) : mismoDia;
     const reel = porPalabra ?? (mismoDia.length === 1 ? mismoDia[0] : libres.length === 1 ? libres[0] : null);
-    const angulo = angulos.find((a) => a.palabras_clave.some((k) => norm(k).length >= 3 && nombre.includes(norm(k))));
+    const angulo = angulos.find((a) => a.canal === 'organico' && a.palabras_clave.some((k) => norm(k).length >= 3 && nombre.includes(norm(k))));
     return {
       fecha: p.fecha,
       nombre: p.nombre,

@@ -343,12 +343,16 @@ export const ETAPAS = ['TOFU', 'MOFU', 'BOFU'] as const;
 export type Etapa = (typeof ETAPAS)[number];
 export const ESTADOS_ANGULO = ['Funcionando', 'Probando', 'Descartado'] as const;
 export type EstadoAngulo = (typeof ESTADOS_ANGULO)[number];
+/** Orgánico = contenido de Instagram (Marketing); webinar = anuncios que llevan al webinar (Anuncios). No se mezclan. */
+export const CANALES_ANGULO = ['organico', 'webinar'] as const;
+export type CanalAngulo = (typeof CANALES_ANGULO)[number];
 /** Ángulo de comunicación: el mensaje, en qué etapa del embudo va y si está funcionando. */
 export interface Angulo {
   id: string;
   nombre: string;
   etapa: Etapa;
   estado: EstadoAngulo;
+  canal: CanalAngulo;
   /** Problema, Solución, Prueba social, Oferta, Objeción, Identidad… */
   tipo?: string | null;
   /** Reel, Historia, Anuncio, Carrusel, Post, DM, Webinar… */

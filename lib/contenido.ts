@@ -19,7 +19,7 @@ export interface EtapaPieza {
  * Lo que no entra en ninguna queda sin clasificar.
  */
 export function etapasDePiezas(b: RawBundle): Map<string, EtapaPieza> {
-  const angulos = b.angulos.filter((a) => a.estado !== 'Descartado' && !/webinar/.test(norm(a.nombre)));
+  const angulos = b.angulos.filter((a) => a.canal === 'organico' && a.estado !== 'Descartado' && !/webinar/.test(norm(a.nombre)));
   const mejor = (texto: string) => {
     const t = norm(texto);
     let hallado: { etapa: Etapa; angulo: string; largo: number } | null = null;
