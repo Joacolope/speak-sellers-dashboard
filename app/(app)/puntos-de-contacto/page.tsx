@@ -219,7 +219,7 @@ export default async function PuntosDeContacto({ searchParams }: { searchParams:
       {bundle.demo && <DemoBanner />}
       <div className="flex flex-col gap-6">
         <div>
-          <div className="eyebrow">Puntos de contacto</div>
+          <div className="eyebrow">Trazabilidad</div>
           <h1 className="h1 mt-2">De dónde vienen las ventas</h1>
         </div>
         <Suspense>

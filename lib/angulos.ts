@@ -116,7 +116,7 @@ export function cruzarAngulos(b: RawBundle): Map<string, CruceAngulo> {
     for (const id of c.idsAgendas) {
       const ag = agendaPorId.get(id);
       if (!ag) continue;
-      const quien = ag.lead?.nombre ?? '—';
+      const quien = nombreIdentificable(ag.lead?.nombre, ag.lead?.instagram);
       const venta = esVenta(ag);
       const n = entre.get(id) ?? 1;
       const total = venta ? ag.cash_collected ?? 0 : 0;
@@ -182,4 +182,12 @@ export function rankingAngulos(lista: Angulo[], cruce: Map<string, CruceAngulo>)
     Number(x.estado === 'Descartado') - Number(y.estado === 'Descartado')
     || c(y).cash - c(x).cash || c(y).ventas - c(x).ventas || c(y).agendas - c(x).agendas || c(y).views - c(x).views
     || Number(y.estado === 'Funcionando') - Number(x.estado === 'Funcionando') || x.nombre.localeCompare(y.nombre));
+}
+
+/** Nombre para listar a un lead: si solo tiene el nombre de pila, le suma su usuario de Instagram para poder identificarlo. */
+export function nombreIdentificable(nombre: string | null | undefined, instagram: string | null | undefined): string {
+  const n = (nombre ?? '').trim();
+  if (!n) return '—';
+  const ig = (instagram ?? '').trim().replace(/^@/, '');
+  return !/\s/.test(n) && ig ? `${n} (@${ig})` : n;
 }

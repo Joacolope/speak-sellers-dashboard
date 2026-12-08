@@ -60,12 +60,12 @@ export default async function Setter({ searchParams }: { searchParams: SearchPar
         </Suspense>
       </div>
 
-      <Bloque titulo="Conversaciones" sub="Cuántas charlas con ida y vuelta hubo y de dónde vinieron">
+      <Bloque titulo="Conversaciones" sub="Cuántas charlas con ida y vuelta hubo y de dónde vinieron" info={<>Conversaciones = orgánicas + pagadas + outbound con respuesta. Orgánicas: {origenConv(m.conv_organicas_origen)}. Pagadas: {origenConv(m.conv_pagadas_origen)}.</>}>
       <section className="grid grid-cols-2 gap-5 md:grid-cols-3 xl:grid-cols-5">
-        <div className="card flex flex-col gap-3"><div className="metric">{num(m.conversaciones)}</div><div className="text-[14px] text-text-muted">Conversaciones (ida y vuelta)</div><div className="text-[13px] text-text-disabled">Orgánicas + pagadas + outbound</div></div>
-        <div className="card flex flex-col gap-3"><div className="metric">{m.conv_organicas === null ? '—' : num(m.conv_organicas)}</div><div className="text-[14px] text-text-muted">Conv. orgánicas</div><div className="text-[13px] text-text-disabled">{origenConv(m.conv_organicas_origen)}</div></div>
-        <div className="card flex flex-col gap-3"><div className="metric">{m.conv_pagadas === null ? '—' : num(m.conv_pagadas)}</div><div className="text-[14px] text-text-muted">Conv. pagadas</div><div className="text-[13px] text-text-disabled">{origenConv(m.conv_pagadas_origen)}</div></div>
-        <div className="card flex flex-col gap-3"><div className="metric">{num(sum('links_enviados'))}</div><div className="text-[14px] text-text-muted">Links enviados</div><div className="text-[13px] text-text-disabled">Links de agenda mandados</div></div>
+        <div className="card flex flex-col gap-3"><div className="metric">{num(m.conversaciones)}</div><div className="text-[14px] text-text-muted">Conversaciones (ida y vuelta)</div></div>
+        <div className="card flex flex-col gap-3"><div className="metric">{m.conv_organicas === null ? '—' : num(m.conv_organicas)}</div><div className="text-[14px] text-text-muted">Conv. orgánicas</div></div>
+        <div className="card flex flex-col gap-3"><div className="metric">{m.conv_pagadas === null ? '—' : num(m.conv_pagadas)}</div><div className="text-[14px] text-text-muted">Conv. pagadas</div></div>
+        <div className="card flex flex-col gap-3"><div className="metric">{num(sum('links_enviados'))}</div><div className="text-[14px] text-text-muted">Links enviados</div></div>
         <div className="card flex flex-col gap-3"><div className="metric">{num(totOut)}</div><div className="text-[14px] text-text-muted">Conv. outbound con respuesta</div><div className="text-[13px] text-text-disabled">IG {num(outIg.resp)} · WA {num(outWa.resp)}</div></div>
       </section>
       {diasMc.length > 0 && (
