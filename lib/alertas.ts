@@ -1,4 +1,5 @@
 import type { RawBundle } from './types';
+import { funnelDeLead } from './types';
 import { cuotasPorCobrar, totalCuotas } from './cuotas';
 import type { ProgresoMeta } from './metas';
 import { num, pct, sumarDias, usd } from './format';
@@ -96,6 +97,15 @@ export function alertas(b: RawBundle, hoy: string, metas: ProgresoMeta[] = []): 
   if (sAyer?.sin_respuesta)
     out.push({ nivel: 'yellow', texto: `${sAyer.sin_respuesta === 1 ? '1 mensaje' : `${sAyer.sin_respuesta} mensajes`} de ayer ${sAyer.sin_respuesta === 1 ? 'quedó' : 'quedaron'} sin responder en Instagram`, href: '/setter' });
 
+  // Cierres nuevos (últimos 30 días) sin todo lo que hace falta para la trazabilidad inversa
+  // Hasta 3 van uno por uno; si son más, un solo aviso con los nombres (el detalle completo está en Cargar)
+  const traza = faltaTrazabilidad(b, hoy);
+  const fechaCorta = (iso: string) => `${Number(dia(iso).slice(8, 10))}/${Number(dia(iso).slice(5, 7))}`;
+  if (traza.length <= 3)
+    for (const t of traza) out.push({ nivel: 'blue', texto: `Cierre de ${t.nombre} (${fechaCorta(t.fecha)}): falta ${t.faltan.join(', ')}`, href: '/cargar#trazabilidad' });
+  else
+    out.push({ nivel: 'blue', texto: `${traza.length} cierres de los últimos 30 días sin trazabilidad completa (Fathom, chat de ManyChat, origen o plataforma): ${nombres(traza.map((t) => `${t.nombre} (${fechaCorta(t.fecha)})`), 4)}`, href: '/cargar#trazabilidad' });
+
   // Datos que faltan
   // Una fila que solo tiene datos automáticos (ManyChat, tiempos de respuesta) no cuenta como reporte del setter
   const cargoSetter = (s: RawBundle['setter'][number]) => [s.conv_organicas, s.conv_pagadas, s.conv_frio, s.frio_wa, s.seguimientos, s.links_enviados, s.agendas].some((v) => v != null) || Boolean(s.notas);
@@ -103,4 +113,29 @@ export function alertas(b: RawBundle, hoy: string, metas: ProgresoMeta[] = []): 
     out.push({ nivel: 'blue', texto: 'Falta cargar el setter de ayer', href: '/setter' });
 
   return out;
+}
+
+export interface FaltaTrazabilidad { agendaId: string; nombre: string; fecha: string; faltan: string[] }
+
+/**
+ * Ventas y reservas de los últimos 30 días a las que les falta algo para saber de dónde salieron:
+ * la grabación de la llamada (Fathom), el chat de ManyChat (no se pide en webinar ni outbound, que no pasan por el DM),
+ * el primer punto de contacto y la plataforma de cada pago.
+ */
+export function faltaTrazabilidad(b: RawBundle, hoy: string): FaltaTrazabilidad[] {
+  const desde = sumarDias(hoy, -30);
+  return b.agendas
+    .filter((a) => (a.compro === 'Si' || a.compro === 'Reserva') && a.fecha_llamada.slice(0, 10) >= desde && a.fecha_llamada.slice(0, 10) <= hoy)
+    .sort((x, y) => y.fecha_llamada.localeCompare(x.fecha_llamada))
+    .map((a) => {
+      const l = a.lead;
+      const funnel = funnelDeLead(l?.funnel, l?.fuente);
+      const faltan: string[] = [];
+      if (!a.fathom_url) faltan.push('la grabación de Fathom');
+      if (!l?.manychat_url && funnel !== 'Webinar' && l?.canal !== 'Outbound') faltan.push('el link del chat de ManyChat');
+      if (!l?.primer_punto_contacto?.trim()) faltan.push('el primer punto de contacto');
+      if (b.cobranzas.some((c) => c.agenda_id === a.id && !c.es_reembolso && !c.plataforma)) faltan.push('la plataforma del pago');
+      return { agendaId: a.id, nombre: l?.nombre ?? 'Sin nombre', fecha: a.fecha_llamada, faltan };
+    })
+    .filter((t) => t.faltan.length > 0);
 }

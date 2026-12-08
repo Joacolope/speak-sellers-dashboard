@@ -20,6 +20,7 @@ const sumarDias = (f: string, d: number) => new Date(Date.parse(`${f}T12:00:00Z`
  * Venta con "crear": true crea el lead y/o la agenda si no existen (pide closer).
  * Un cobro igual (misma agenda, fecha y monto) no se carga dos veces.
  * "fathom_url" guarda el link de la grabación en la llamada (solo eso con tipo "fathom").
+ * Tipo "trazabilidad": fathom_url, manychat_url, primer_punto_contacto y plataforma (a los pagos sin plataforma) de una venta ya cargada.
  */
 async function manejarPOST(req: NextRequest) {
   const esForm = req.headers.get('content-type')?.includes('form');
@@ -101,6 +102,12 @@ async function manejarPOST(req: NextRequest) {
     }).eq('id', lead.id);
   }
 
+  // Primer punto de contacto: de dónde salió el lead (para la trazabilidad inversa). Se guarda en el lead.
+  if (data.primer_punto_contacto && String(data.primer_punto_contacto).trim()) {
+    const { error } = await sb.from('leads').update({ primer_punto_contacto: String(data.primer_punto_contacto).trim().slice(0, 200), updated_at: new Date().toISOString() }).eq('id', lead.id);
+    if (error) return volver({ error: 'No se pudo guardar el primer punto de contacto.' });
+  }
+
   // Link de la conversación de ManyChat: se guarda en el lead (sirve para ver de dónde vino la venta)
   if (data.manychat_url) {
     const many = /^https:\/\/app\.manychat\.com\/fb\d+\/chat\/\d+/.exec(String(data.manychat_url).trim())?.[0];
@@ -109,6 +116,8 @@ async function manejarPOST(req: NextRequest) {
   }
 
   let q = sb.from('agendas').select('*').eq('lead_id', lead.id).eq('ignorada', false);
+  // Trazabilidad sin fecha: la llamada donde cerró (no una llamada posterior)
+  if (data.tipo === 'trazabilidad' && !fecha) q = q.in('compro', ['Si', 'Reserva']);
   if (fecha) q = q.gte('fecha_llamada', `${sumarDias(fecha, -3)}T00:00:00-03:00`).lte('fecha_llamada', `${sumarDias(fecha, 3)}T23:59:59-03:00`);
   const { data: agendas, error: eAg } = await q.order('fecha_llamada', { ascending: false }).limit(1);
   if (eAg) return volver({ error: 'No se pudo guardar. Probá de nuevo.' });
@@ -136,6 +145,17 @@ async function manejarPOST(req: NextRequest) {
     if (error) return volver({ error: 'No se pudo guardar el link de Fathom.' });
     if (data.tipo === 'fathom') return volver({ ok: `${lead.nombre} · link de la llamada guardado` });
   } else if (data.tipo === 'fathom') return volver({ error: 'Falta el link de Fathom' });
+
+  // Trazabilidad: links y origen de una venta ya cargada. No toca nada más.
+  if (data.tipo === 'trazabilidad') {
+    const plataforma = PLATAFORMAS.includes(data.plataforma as (typeof PLATAFORMAS)[number]) ? data.plataforma : null;
+    if (plataforma) {
+      const { error } = await sb.from('cobranzas').update({ plataforma }).eq('agenda_id', agenda.id).is('plataforma', null);
+      if (error) return volver({ error: 'No se pudo guardar la plataforma.' });
+    }
+    if (!data.fathom_url && !data.manychat_url && !data.primer_punto_contacto && !plataforma) return volver({ error: 'Completá al menos un dato' });
+    return volver({ ok: `${lead.nombre} · trazabilidad guardada` });
+  }
 
   /** true si ya hay un cobro igual (para no duplicar si se carga dos veces lo mismo) */
   const cobroRepetido = async (fechaCobro: string, monto: number) => {

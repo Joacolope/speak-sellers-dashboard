@@ -3,6 +3,8 @@ import { redirect } from 'next/navigation';
 import { CLOSERS_ACTIVOS, NOMBRE_CLOSER, PLATAFORMAS } from '@/lib/types';
 import { hoyAR } from '@/lib/format';
 import { getSesion, puede } from '@/lib/auth';
+import { getBundle } from '@/lib/data';
+import { faltaTrazabilidad } from '@/lib/alertas';
 
 export const dynamic = 'force-dynamic';
 
@@ -36,6 +38,7 @@ export default async function Cargar({ searchParams }: { searchParams: { ok?: st
   const sesion = await getSesion();
   if (!puede(sesion, 'editor')) redirect('/');
   const hoy = hoyAR();
+  const faltan = faltaTrazabilidad(await getBundle(), hoy);
   return (
     <>
       <div>
@@ -69,6 +72,25 @@ export default async function Cargar({ searchParams }: { searchParams: { ok?: st
           <Campo label="Grabación de la llamada (Fathom, opcional)" ancho><input className="input" name="fathom_url" type="url" placeholder="https://fathom.video/share/..." /></Campo>
           <Campo label="Conversación de ManyChat (opcional)" ayuda="El link del chat donde se hizo el setting." ancho><input className="input" name="manychat_url" type="url" placeholder="https://app.manychat.com/fb.../chat/..." /></Campo>
         </Bloque>
+
+        <div id="trazabilidad" className="lg:col-span-2 scroll-mt-6">
+          <Bloque titulo="Completar trazabilidad de una venta" cuando="Para saber de dónde salió cada cierre. Completá solo lo que falte; lo demás queda como está." boton="Guardar trazabilidad" tipo="trazabilidad">
+            {faltan.length > 0 && (
+              <div className="sm:col-span-2 flex flex-col gap-1 text-[13px]">
+                <span className="text-text-muted">Cierres de los últimos 30 días con datos faltantes:</span>
+                {faltan.map((t) => (
+                  <span key={t.agendaId} className="text-[var(--yellow-ink)]">{t.nombre} ({t.fecha.slice(8, 10)}/{t.fecha.slice(5, 7)}): falta {t.faltan.join(', ')}</span>
+                ))}
+              </div>
+            )}
+            <Campo label="Nombre del lead" ancho><input className="input" name="nombre" required placeholder="Ej.: Juan Pérez" list="cierres-sin-trazabilidad" /></Campo>
+            <datalist id="cierres-sin-trazabilidad">{faltan.map((t) => <option key={t.agendaId} value={t.nombre} />)}</datalist>
+            <Campo label="Grabación de la llamada (Fathom)"><input className="input" name="fathom_url" type="url" placeholder="https://fathom.video/share/..." /></Campo>
+            <Campo label="Chat de ManyChat"><input className="input" name="manychat_url" type="url" placeholder="https://app.manychat.com/fb.../chat/..." /></Campo>
+            <Campo label="Primer punto de contacto" ayuda="De dónde salió: el reel, el anuncio, quién lo refirió…"><input className="input" name="primer_punto_contacto" placeholder="Ej.: Reel «PRO» · Instagram" /></Campo>
+            <Campo label="Plataforma de los pagos" ayuda="Solo se pone en los pagos que no la tienen."><select className="input" name="plataforma" defaultValue=""><option value="">Dejar como está</option>{OPC_PLATAFORMA}</select></Campo>
+          </Bloque>
+        </div>
 
         <Bloque titulo="Cobro de cuota o reembolso" cuando="Cuando entra una cuota de una venta anterior, o se devuelve plata." boton="Guardar cobro" tipo="cobranza">
           <Campo label="Nombre del lead" ancho><input className="input" name="nombre" required placeholder="Ej.: Juan Pérez" /></Campo>
