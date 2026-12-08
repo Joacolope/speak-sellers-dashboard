@@ -80,14 +80,30 @@ export function calcularRespuesta(conversaciones: Conversacion[], igUser: string
   };
 }
 
-export async function syncTiempoRespuesta(sb: SupabaseClient, dry = false): Promise<string> {
+/** Permisos que tiene hoy el token de Meta (para saber qué falta conectar). */
+export async function permisosMeta(): Promise<{ concedidos: string[]; faltan: string[] }> {
+  const token = process.env.META_TOKEN;
+  if (!token) throw new Error('Falta META_TOKEN');
+  const r = await graph<{ data: { permission: string; status: string }[] }>('me/permissions', {}, token);
+  const concedidos = (r.data ?? []).filter((p) => p.status === 'granted').map((p) => p.permission);
+  const necesarios = ['instagram_manage_messages', 'pages_messaging', 'pages_manage_metadata', 'pages_read_engagement', 'instagram_basic'];
+  return { concedidos, faltan: necesarios.filter((n) => !concedidos.includes(n)) };
+}
+
+/**
+ * Lee los DMs de Instagram y guarda, por día, las conversaciones con ida y vuelta (conv_api) y el tiempo de respuesta.
+ * `dias` = cuántos días hacia atrás desde ayer (1 = solo ayer). No toca lo que cargó el setter.
+ */
+export async function syncTiempoRespuesta(sb: SupabaseClient, dry = false, dias = 1): Promise<string> {
   const token = process.env.META_TOKEN;
   const page = ids.metaPagina();
   if (!token) throw new Error('Falta META_TOKEN');
   if (!page) throw new Error('Falta META_PAGE_ID');
   const igUser = await cuentaInstagram();
-  const ayer = diaAR(new Date(Date.now() - 86400000).toISOString());
-  const desde = Date.now() - 3 * 86400000;
+  const n = Math.min(30, Math.max(1, Math.floor(dias)));
+  const fechas = Array.from({ length: n }, (_, i) => diaAR(new Date(Date.now() - (i + 1) * 86400000).toISOString()));
+  const ayer = fechas[0];
+  const desde = Date.now() - (n + 2) * 86400000;
 
   // La API de mensajes pide el token de la página, que se obtiene con el del usuario de sistema
   const { access_token: pageToken } = await graph<{ access_token: string }>(page, { fields: 'access_token' }, token);
@@ -98,7 +114,7 @@ export async function syncTiempoRespuesta(sb: SupabaseClient, dry = false): Prom
   let next: string | null = `${page}/conversations`;
   const armar = () => ({ platform: 'instagram', fields: `updated_time,participants,messages.limit(${Math.max(10, tam)}){created_time,from}`, limit: String(tam) });
   let params: Record<string, string> = armar();
-  for (let paginas = 0; next && paginas < 60; paginas++) {
+  for (let paginas = 0; next && paginas < 60 * n; paginas++) {
     let r: { data: Conversacion[]; paging?: { next?: string } };
     try {
       r = await graph(next, params, pageToken);
@@ -111,7 +127,7 @@ export async function syncTiempoRespuesta(sb: SupabaseClient, dry = false): Prom
         continue;
       }
       if (/2534084|advanced access/i.test(String(e))) {
-        throw new Error('Meta no deja leer los DMs: la app necesita "acceso avanzado" a instagram_manage_messages (revisión de la app en developers.facebook.com). Hasta entonces el tiempo de respuesta no se puede medir solo.');
+        throw new Error('Meta no deja leer los DMs: la app necesita "acceso avanzado" a instagram_manage_messages (revisión de la app en developers.facebook.com). Hasta entonces las conversaciones no se pueden leer solas.');
       }
       throw e;
     }
@@ -122,10 +138,15 @@ export async function syncTiempoRespuesta(sb: SupabaseClient, dry = false): Prom
     params = {};
   }
 
-  const res = calcularRespuesta(convs, igUser, ayer);
-  if (!dry) {
-    const { error } = await sb.from('setter_diario').upsert({ fecha: ayer, ...res, updated_at: new Date().toISOString() }, { onConflict: 'fecha' });
-    if (error) throw new Error(`setter_diario: ${error.message}`);
+  const porDia: string[] = [];
+  for (const fecha of fechas) {
+    const res = calcularRespuesta(convs, igUser, fecha);
+    porDia.push(`${fecha.slice(8, 10)}/${fecha.slice(5, 7)}: ${res.conv_api}`);
+    if (!dry) {
+      const { error } = await sb.from('setter_diario').upsert({ fecha, ...res, updated_at: new Date().toISOString() }, { onConflict: 'fecha' });
+      if (error) throw new Error(`setter_diario: ${error.message}`);
+    }
   }
-  return `respuesta mediana ${res.tr_mediana_min ?? '—'} min, ${res.sin_respuesta} sin responder`;
+  const r1 = calcularRespuesta(convs, igUser, ayer);
+  return `${convs.length} chats leídos · conversaciones con ida y vuelta ${porDia.join(', ')} · respuesta mediana de ayer ${r1.tr_mediana_min ?? '—'} min, ${r1.sin_respuesta} sin responder`;
 }

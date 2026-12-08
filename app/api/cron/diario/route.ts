@@ -8,6 +8,7 @@ import { historialPublicaciones, revisarAutomatizacion, syncIgOrganico } from '@
 import { CLIENTE } from '@/lib/cliente';
 import { manychat, syncManychat } from '@/lib/sync/manychat';
 import { vencimientoMeta } from '@/lib/sync/vencimiento';
+import { permisosMeta, syncTiempoRespuesta } from '@/lib/sync/respuesta';
 import { controlPlanilla, planillaId } from '@/lib/sync/planilla';
 import { cargarDesdePlanilla } from '@/lib/sync/planilla-carga';
 import { autoCorregirAgendas } from '@/lib/sync/agendas-auto';
@@ -62,6 +63,15 @@ async function manejarGET(req: NextRequest) {
   if (solo === 'manychat') {
     await correr('ManyChat', () => syncManychat(sb, dry));
     return NextResponse.json({ ok: errores.length === 0, dry, resultados, errores });
+  }
+  // ?solo=respuesta[&dias=7][&dry=1] lee los DMs de Instagram: conversaciones por día y tiempo de respuesta.
+  // Devuelve también los permisos del token de Meta, para saber qué falta conectar si Meta lo rechaza.
+  if (solo === 'respuesta') {
+    const dias = Math.min(30, Math.max(1, Number(req.nextUrl.searchParams.get('dias')) || 1));
+    const permisos = await permisosMeta().catch((e) => ({ error: e instanceof Error ? e.message : String(e) }));
+    await correr('Mensajes IG', () => syncTiempoRespuesta(sb, dry, dias));
+    if (!dry && !errores.length) refrescarDatos();
+    return NextResponse.json({ ok: errores.length === 0, dry, resultados, errores, permisos });
   }
   // ?solo=buscar&nombre=...&email=... busca un contacto en ManyChat (solo lee): id, nombre, usuario de IG y etiquetas
   if (solo === 'buscar') {
