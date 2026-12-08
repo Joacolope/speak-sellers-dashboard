@@ -79,28 +79,30 @@ function TablaPerfil({ titulo, filas }: { titulo: string; filas: FilaPerfil[] })
   return (
     <div className="card flex flex-col gap-4 !p-6">
       <div className="text-[15px] text-text">{titulo}</div>
+      <div className="overflow-x-auto">
       <table className="w-full text-[14px]">
         <thead>
           <tr className="text-left text-[12px] text-text-disabled">
             <th className="pb-3 font-normal">Perfil</th>
-            <th className="pb-3 text-right font-normal">Llamadas</th>
-            <th className="pb-3 text-right font-normal">Ventas</th>
-            <th className="pb-3 text-right font-normal">% cierre</th>
-            <th className="pb-3 text-right font-normal">Ticket</th>
+            <th className="whitespace-nowrap pb-3 pl-4 text-right font-normal" title="Llamadas que se presentaron">Llamadas</th>
+            <th className="whitespace-nowrap pb-3 pl-4 text-right font-normal">Ventas</th>
+            <th className="whitespace-nowrap pb-3 pl-4 text-right font-normal" title="Ventas dividido llamadas presentadas">Cierre</th>
+            <th className="whitespace-nowrap pb-3 pl-4 text-right font-normal" title="Cobrado promedio por venta">Ticket</th>
           </tr>
         </thead>
         <tbody>
           {filas.map((f) => (
             <tr key={f.segmento} className={`border-t border-[color-mix(in_srgb,var(--text)_10%,transparent)] ${f.segmento === 'Sin dato' ? 'text-text-disabled' : ''}`}>
               <td className="py-3 pr-3">{f.segmento}</td>
-              <td className="py-3 text-right tabular-nums">{num(f.presentadas)}</td>
-              <td className="py-3 text-right tabular-nums">{num(f.ventas)}</td>
-              <td className="py-3 text-right tabular-nums">{f.presentadas >= 3 ? pct(f.pctCierre) : '—'}</td>
-              <td className="py-3 text-right tabular-nums">{f.ticket === null ? '—' : usd(f.ticket)}</td>
+              <td className="whitespace-nowrap py-3 pl-4 text-right tabular-nums">{num(f.presentadas)}</td>
+              <td className="whitespace-nowrap py-3 pl-4 text-right tabular-nums">{num(f.ventas)}</td>
+              <td className="whitespace-nowrap py-3 pl-4 text-right tabular-nums">{f.presentadas >= 3 ? pct(f.pctCierre) : '—'}</td>
+              <td className="whitespace-nowrap py-3 pl-4 text-right tabular-nums">{f.ticket === null ? '—' : usd(f.ticket)}</td>
             </tr>
           ))}
         </tbody>
       </table>
+      </div>
     </div>
   );
 }
@@ -424,8 +426,8 @@ export default async function PuntosDeContacto({ searchParams }: { searchParams:
         )}
       </Seccion>
 
-      <Seccion eyebrow="Perfil · todo el historial" titulo="Qué perfil compra" info={<><Def t="Llamadas">solo las que se presentaron.</Def><Def t="% cierre">ventas dividido llamadas presentadas. Aparece con 3 llamadas o más.</Def><Def t="De dónde sale">de las respuestas del formulario de agenda y del teléfono del lead.</Def></>}>
-        <div className="grid gap-5 lg:grid-cols-3">
+      <Seccion eyebrow="Perfil · todo el historial" titulo="Qué perfil compra" info={<><Def t="Llamadas">solo las que se presentaron.</Def><Def t="Cierre">de cada 100 llamadas presentadas, cuántas terminaron en venta. Aparece con 3 llamadas o más.</Def><Def t="Ticket">lo que pagó en promedio cada comprador de ese perfil.</Def><Def t="De dónde sale">de las respuestas del formulario de agenda y del teléfono del lead.</Def></>}>
+        <div className="grid gap-5 md:grid-cols-2 min-[1500px]:grid-cols-3">
           <TablaPerfil titulo="Cuánto comisiona por mes (USD)" filas={perfilComisiones} />
           <TablaPerfil titulo="¿Es closer?" filas={perfilCloser} />
           <TablaPerfil titulo="País" filas={perfilPais} />
