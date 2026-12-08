@@ -128,6 +128,9 @@ export interface FaltaTrazabilidad { agendaId: string; nombre: string; fecha: st
  * la grabación de la llamada (Fathom), el chat de ManyChat (no se pide en webinar ni outbound, que no pasan por el DM),
  * el primer punto de contacto y la plataforma de cada pago.
  */
+/** La plataforma del pago se pide solo en las ventas desde esta fecha (las anteriores se descartaron). */
+const PLATAFORMA_DESDE = '2026-12-08';
+
 export function faltaTrazabilidad(b: RawBundle, hoy: string): FaltaTrazabilidad[] {
   const desde = sumarDias(hoy, -30);
   return b.agendas
@@ -141,7 +144,7 @@ export function faltaTrazabilidad(b: RawBundle, hoy: string): FaltaTrazabilidad[
       // Referidos o ventas sin setter pueden no tener chat de ManyChat: ahí no se pide
            if (!l?.manychat_url && funnel !== 'Webinar' && l?.canal !== 'Outbound' && l?.fuente !== 'Referido' && l?.intervino_setter !== false) faltan.push('el link del chat de ManyChat');
       if (!l?.primer_punto_contacto?.trim()) faltan.push('el primer punto de contacto');
-      if (b.cobranzas.some((c) => c.agenda_id === a.id && !c.es_reembolso && !c.plataforma)) faltan.push('la plataforma del pago');
+      if (a.fecha_llamada.slice(0, 10) >= PLATAFORMA_DESDE && b.cobranzas.some((c) => c.agenda_id === a.id && !c.es_reembolso && !c.plataforma)) faltan.push('la plataforma del pago');
       return { agendaId: a.id, nombre: l?.nombre ?? 'Sin nombre', fecha: a.fecha_llamada, faltan };
     })
     .filter((t) => t.faltan.length > 0);
