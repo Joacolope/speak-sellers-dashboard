@@ -1,5 +1,6 @@
 import type { ProgresoMeta } from '@/lib/metas';
 import { num, pct, usd } from '@/lib/format';
+import Info from './Info';
 
 const COLOR = { green: 'var(--green)', yellow: 'var(--yellow)', red: 'var(--red)' } as const;
 
@@ -10,6 +11,12 @@ export default function MetasMes({
   const conMeta = items.filter((i) => i.meta);
   return (
     <div className="flex flex-col gap-5">
+      {transcurridos > 0 && transcurridos < dias && conMeta.length > 0 && (
+        <div className="-mb-2 flex items-center justify-end gap-2 text-[13px] text-text-disabled">
+          Día {transcurridos} de {dias}
+          <Info>La proyección supone que el resto del mes sigue al mismo ritmo.</Info>
+        </div>
+      )}
       {conMeta.length ? (
         <div className="grid gap-5 sm:grid-cols-2">
           {conMeta.map((i) => {
@@ -43,9 +50,6 @@ export default function MetasMes({
         </div>
       ) : (
         <div className="text-[14px] text-text-muted">Todavía no hay metas para este mes.{editable ? ' Cargalas abajo.' : ''}</div>
-      )}
-      {transcurridos > 0 && transcurridos < dias && conMeta.length > 0 && (
-        <div className="text-[13px] text-text-disabled">Día {transcurridos} de {dias}. La proyección supone que el resto del mes sigue al mismo ritmo.</div>
       )}
       {editable && (
         <details className="group border-t border-border pt-4" open={!conMeta.length}>

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Info from './Info';
 import type { NivelFunnel } from '@/lib/metrics';
 import { num, pct, usd } from '@/lib/format';
 import { NOMBRE_CLOSER, type Closer } from '@/lib/types';
@@ -12,7 +13,7 @@ const corto = (v: number | null) => (v === null ? '—' : v >= 1000 ? `$${(v / 1
    Relleno: Ember mezclado con la superficie, de 100 % a 45 %. */
 const ANCHOS = [100, 91, 82, 73, 64, 56, 48];
 
-export default function Funnel({ niveles, sinAviso = false, color = 'var(--blue)' }: { niveles: NivelFunnel[]; sinAviso?: boolean; color?: string }) {
+export default function Funnel({ niveles, color = 'var(--blue)' }: { niveles: NivelFunnel[]; color?: string }) {
   const [hover, setHover] = useState<number | null>(null);
 
   return (
@@ -70,13 +71,6 @@ export default function Funnel({ niveles, sinAviso = false, color = 'var(--blue)
       {niveles.filter((n) => n.nota).map((n) => (
         <div key={n.nombre} className="mt-2 text-[13px] text-[var(--yellow-ink)]">{n.nota}</div>
       ))}
-      {!sinAviso && niveles.some((n) => n.valor === null) && (
-        <div className="mt-2 text-[13px] text-text-disabled">
-          {niveles[0].nombre === 'Registrados'
-            ? 'Registrados, calificados y asistentes de cada webinar se cargan en "Cargar" (o dictándoselos a Claude).'
-            : 'Conversaciones sin dato para esta fuente: se cargan desde el setter, Instagram o Meta.'}
-        </div>
-      )}
     </div>
   );
 }
@@ -85,12 +79,20 @@ export default function Funnel({ niveles, sinAviso = false, color = 'var(--blue)
 const COLOR_EMBUDO: Record<string, string> = { general: 'var(--blue)', 'Orgánico': 'var(--ig)', Webinar: 'var(--blue)', YouTube: 'var(--yt)', WhatsApp: 'var(--wa)' };
 
 /** Embudo con botones para cambiar de fuente: General, Orgánico, Webinar, YouTube. */
-export function EmbudoPorFuente({ embudos }: { embudos: { clave: string; nombre: string; niveles: NivelFunnel[]; detalle?: string }[] }) {
+export function EmbudoPorFuente({ embudos }: { embudos: { clave: string; nombre: string; niveles: NivelFunnel[]; detalle?: string; info?: string }[] }) {
   const [activa, setActiva] = useState(embudos[0]?.clave ?? 'general');
   const actual = embudos.find((e) => e.clave === activa) ?? embudos[0];
   const sinDatos = actual.niveles.every((n) => !n.valor);
+  const faltaDato = actual.niveles.some((n) => n.valor === null);
+  const aclaraciones = [
+    actual.info,
+    actual.clave === 'Webinar' && faltaDato ? 'Registrados, calificados y asistentes de cada webinar se cargan en "Cargar" (o dictándoselos a Claude).' : null,
+    actual.clave === 'YouTube' ? 'YouTube todavía no tiene fuente de conversaciones: el embudo arranca en las agendas de leads que vinieron de YouTube.' : null,
+    actual.clave === 'Orgánico' && faltaDato ? 'Conversaciones sin dato para esta fuente: se cargan desde el setter, Instagram o Meta.' : null,
+  ].filter((t): t is string => !!t);
   return (
     <div className="flex flex-col gap-4" data-fuente={actual.clave}>
+      <div className="flex items-start justify-between gap-3">
       <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Fuente del embudo">
         {embudos.map((e) => {
           const c = COLOR_EMBUDO[e.clave] ?? 'var(--blue)';
@@ -112,6 +114,8 @@ export function EmbudoPorFuente({ embudos }: { embudos: { clave: string; nombre:
           );
         })}
       </div>
+      {aclaraciones.length > 0 && <Info className="mt-1.5">{aclaraciones.map((t) => <span key={t} className="block [&+&]:mt-2">{t}</span>)}</Info>}
+      </div>
       {actual.detalle && <div className="-mt-1 text-[13px] text-text-muted">{actual.detalle}</div>}
       {sinDatos ? (
         <div className="rounded-xl bg-[var(--surface-2)] p-6 text-center text-[14px] text-text-muted">
@@ -119,10 +123,7 @@ export function EmbudoPorFuente({ embudos }: { embudos: { clave: string; nombre:
         </div>
       ) : (
         <>
-          <Funnel niveles={actual.niveles} sinAviso={actual.clave === 'YouTube'} color={COLOR_EMBUDO[actual.clave]} />
-          {actual.clave === 'YouTube' && (
-            <div className="-mt-2 text-[13px] text-text-disabled">YouTube todavía no tiene fuente de conversaciones: el embudo arranca en las agendas de leads que vinieron de YouTube.</div>
-          )}
+          <Funnel niveles={actual.niveles} color={COLOR_EMBUDO[actual.clave]} />
         </>
       )}
     </div>

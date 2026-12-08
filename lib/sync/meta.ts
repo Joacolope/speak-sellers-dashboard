@@ -253,3 +253,18 @@ export async function syncMetaCampanas(sb: SupabaseClient, dry = false): Promise
   }
   return `${filas.filter((f) => f.estado === 'ACTIVE').length} campañas activas`;
 }
+
+/** Diagnóstico (solo lee): qué acciones devuelve Meta por campaña en los últimos 7 días, y qué campos de seguidores acepta. */
+export async function accionesMeta(): Promise<unknown> {
+  const cuenta = cuentaAds();
+  const base = { level: 'campaign', date_preset: 'last_7d', limit: '200' };
+  const r = await graph<{ data: { campaign_name: string; spend: string; actions?: { action_type: string; value: string }[] }[] }>(`${cuenta}/insights`, { ...base, fields: 'campaign_name,spend,actions' });
+  const campos: Record<string, unknown> = {};
+  for (const [campo, version] of [['instagram_profile_follows', undefined], ['instagram_profile_follows', 'v23.0'], ['instagram_profile_follow', 'v23.0'], ['follows', 'v23.0']] as const) {
+    try {
+      const x = await graph<{ data: Record<string, unknown>[] }>(`${cuenta}/insights`, { ...base, fields: `campaign_name,${campo}` }, version);
+      campos[`${campo}@${version ?? 'v21.0'}`] = x.data;
+    } catch (e) { campos[`${campo}@${version ?? 'v21.0'}`] = `error: ${(e as Error).message.slice(0, 160)}`; }
+  }
+  return { acciones: (r.data ?? []).map((c) => ({ campana: c.campaign_name, inversion: c.spend, acciones: Object.fromEntries((c.actions ?? []).map((a) => [a.action_type, a.value])) })), campos };
+}

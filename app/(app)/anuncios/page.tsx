@@ -150,7 +150,7 @@ export default async function Anuncios({ searchParams }: { searchParams: SearchP
         )}
       </Seccion>
 
-      <Seccion eyebrow="Follow Me Ads · funnel orgánico" titulo="Cuánto cuesta cada resultado">
+      <Seccion eyebrow="Follow Me Ads · funnel orgánico" titulo="Cuánto cuesta cada resultado" info={<>Cómo leerlo: Follow Me Ads busca seguidores y conversaciones baratas, no ventas directas (es un funnel lento: el seguidor de hoy agenda en semanas). Si el costo por seguidor o por conversación sube varias semanas seguidas, el público se está quemando: rotar creativos. CPM del mes: {u2(t.cpm)}.</>}>
         <div className="grid grid-cols-2 gap-5 md:grid-cols-3 lg:grid-cols-5">
           <Dato valor={usd(t.inv, 2)} label="Inversión" sub={<Delta actual={t.inv} antes={tp.inv} mes={mp} neutro />} />
           <Dato valor={u2(t.cSeg)} label="Costo por seguidor" ayuda="Inversión / seguidores que trajeron los anuncios" sub={<>{num(t.seg)} seguidores · <Delta actual={t.cSeg} antes={tp.cSeg} mes={mp} menosEsMejor /></>} />
@@ -158,13 +158,9 @@ export default async function Anuncios({ searchParams }: { searchParams: SearchP
           <Dato valor={u2(t.cCom)} label="Costo por comentario" ayuda="Inversión / comentarios en los anuncios" sub={<>{num(t.com)} comentarios · <Delta actual={t.cCom} antes={tp.cCom} mes={mp} menosEsMejor /></>} />
           <Dato valor={u2(t.cVis)} label="Costo por visita al perfil" ayuda="Inversión / visitas al perfil" sub={<>{num(t.vis)} visitas · <Delta actual={t.cVis} antes={tp.cVis} mes={mp} menosEsMejor /></>} />
         </div>
-        <p className="text-[13px] text-text-disabled">
-          Cómo leerlo: Follow Me Ads busca seguidores y conversaciones baratas, no ventas directas (es un funnel lento: el seguidor de hoy agenda en semanas).
-          Si el costo por seguidor o por conversación sube varias semanas seguidas, el público se está quemando: rotar creativos. CPM del mes: {u2(t.cpm)}.
-        </p>
       </Seccion>
 
-      <Seccion eyebrow={`Webinars · ${webinars.length === 1 ? webinars[0].nombre : `${webinars.length} webinars en el mes`}`}>
+      <Seccion eyebrow={`Webinars · ${webinars.length === 1 ? webinars[0].nombre : `${webinars.length} webinars en el mes`}`} info={<>Cómo leerlo: el webinar se mide por registros, no por conversaciones. Lo clave es el costo por registro calificado (calidad del público) y el costo por venta (si el webinar paga). Registrados, calificados y asistentes se cargan en &quot;Cargar → Webinar&quot;. Si no hay registrados cargados se usan los registros de Meta. Agendas y ventas: leads del funnel Webinar con llamada desde el vivo hasta el webinar siguiente.</>}>
         {prox && (
           <div className="card flex flex-col gap-4">
             <div className="text-[14px] text-text-muted">Próximo webinar · <span className="text-text">{prox.nombre}</span> · {fechaCorta(prox.fecha)}</div>
@@ -227,11 +223,6 @@ export default async function Anuncios({ searchParams }: { searchParams: SearchP
                 </table>
               </div>
             )}
-            <p className="text-[13px] text-text-disabled">
-              Cómo leerlo: el webinar se mide por registros, no por conversaciones. Lo clave es el costo por registro calificado (calidad del público) y el costo por venta (si el webinar paga).
-              Registrados, calificados y asistentes se cargan en &quot;Cargar → Webinar&quot;. Si no hay registrados cargados se usan los registros de Meta.
-              Agendas y ventas: leads del funnel Webinar con llamada desde el vivo hasta el webinar siguiente.
-            </p>
           </>
         ) : !prox && <Vacio texto="No hubo webinars este mes. Se cargan en Cargar → Webinar." />}
       </Seccion>

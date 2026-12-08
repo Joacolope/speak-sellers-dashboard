@@ -195,7 +195,7 @@ export default async function Inicio({ searchParams }: { searchParams: SearchPar
       </section>
 
       {/* UTM: de qué link vienen las agendas */}
-      <ChartCard titulo="Cómo agendaron" sub={`${periodo} · por setting o por el link en bio, y cuánto vende cada uno`} icono={Iconos.tendencia} color="blue">
+      <ChartCard titulo="Cómo agendaron" sub={`${periodo} · por setting o por el link en bio, y cuánto vende cada uno`} icono={Iconos.tendencia} color="blue" info="Sin UTM = Setting: agendó con el calendario que le pasó el setter por Instagram. Con UTM de Instagram = agendó solo, por el link en bio.">
         <TablaUtm datos={utms} limite={8} />
       </ChartCard>
       </Bloque>

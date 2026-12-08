@@ -107,7 +107,7 @@ export default async function Marketing({ searchParams }: { searchParams: { ok?:
 
       <ListasAngulo />
 
-      <Seccion eyebrow="Embudo" titulo="Por etapa">
+      <Seccion eyebrow="Embudo" titulo="Por etapa" info={<>Tocá la flecha de cada etapa para ver sus ángulos. Views: reels de Instagram con las palabras clave del ángulo. Agendas, ventas y cobrado: leads orgánicos con esas palabras en sus etiquetas de ManyChat o en su origen (fuente, primer contacto, UTM). Las ventas que entraron por el webinar no suman acá: se cuentan en Anuncios → Ángulos del webinar. Si un lead tocó varios ángulos, lo que pagó se reparte en partes iguales entre ellos: la venta cuenta en cada uno, pero la plata no se repite.</>}>
         <div className="card flex flex-col items-center gap-3 !p-6">
           {embudo.map((e) => {
             const deEtapa = ranking.filter((a) => a.etapa === e.etapa && a.estado !== 'Descartado');
@@ -145,9 +145,6 @@ export default async function Marketing({ searchParams }: { searchParams: { ok?:
             );
           })}
         </div>
-        <p className="text-[13px] text-text-disabled">
-          Tocá la flecha de cada etapa para ver sus ángulos. Views: reels de Instagram con las palabras clave del ángulo. Agendas, ventas y cobrado: leads orgánicos con esas palabras en sus etiquetas de ManyChat o en su origen (fuente, primer contacto, UTM). Las ventas que entraron por el webinar no suman acá: se cuentan en Anuncios → Ángulos del webinar. Si un lead tocó varios ángulos, lo que pagó se reparte en partes iguales entre ellos: la venta cuenta en cada uno, pero la plata no se repite.
-        </p>
       </Seccion>
 
       <Seccion eyebrow="Ranking" titulo={`Los ángulos que más están funcionando · ${num(ranking.filter((a) => a.estado !== 'Descartado').length)}`}>

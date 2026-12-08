@@ -422,7 +422,7 @@ function sumarDiasISO(fecha: string, dias: number): string {
 }
 
 /** Un embudo por cada funnel de origen, más el general. */
-export function embudosPorFuente(b: RawBundle, f: Filtros): { clave: string; nombre: string; niveles: NivelFunnel[]; detalle?: string }[] {
+export function embudosPorFuente(b: RawBundle, f: Filtros): { clave: string; nombre: string; niveles: NivelFunnel[]; detalle?: string; info?: string }[] {
   const w = ultimoWebinar(b);
   return [
     { clave: 'general', nombre: 'General', niveles: funnelMes(b, f) },
@@ -430,7 +430,7 @@ export function embudosPorFuente(b: RawBundle, f: Filtros): { clave: string; nom
       clave: fu,
       nombre: fu,
       niveles: funnelMes(b, f, fu),
-      ...(fu === 'Webinar' && w ? { detalle: `${w.nombre ?? 'Webinar'} (${w.fecha.slice(8, 10)}/${w.fecha.slice(5, 7)}) · siempre el último webinar con datos, sin importar el período elegido` } : {}),
+      ...(fu === 'Webinar' && w ? { detalle: `${w.nombre ?? 'Webinar'} · ${w.fecha.slice(8, 10)}/${w.fecha.slice(5, 7)}`, info: 'Muestra siempre el último webinar con datos, sin importar el período elegido. Agendas y ventas: leads del funnel Webinar con llamada desde 7 días antes del vivo hasta 7 días antes del webinar siguiente.' } : {}),
     })),
   ];
 }

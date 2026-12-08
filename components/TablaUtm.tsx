@@ -53,7 +53,6 @@ export default function TablaUtm({ datos, limite }: { datos: FilaUtm[]; limite?:
       ) : (
         <div className="rounded-xl bg-[var(--surface-2)] p-6 text-center text-[14px] text-text-muted">Sin agendas en este período.</div>
       )}
-      <div className="text-[12px] text-text-disabled">Sin UTM = Setting: agendó con el calendario que le pasó el setter por Instagram. Con UTM de Instagram = agendó solo, por el link en bio.</div>
     </div>
   );
 }

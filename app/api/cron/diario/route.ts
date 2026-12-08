@@ -3,7 +3,7 @@ import { refrescarDatos } from '@/lib/data';
 import { supabase, supabaseConfigurado } from '@/lib/supabase';
 import { bearerValido, env } from '@/lib/env';
 import { syncGhl } from '@/lib/sync/ghl';
-import { syncMetaAds, syncMetaCampanas } from '@/lib/sync/meta';
+import { accionesMeta, syncMetaAds, syncMetaCampanas } from '@/lib/sync/meta';
 import { historialPublicaciones, revisarAutomatizacion, syncIgOrganico } from '@/lib/sync/ig';
 import { CLIENTE } from '@/lib/cliente';
 import { manychat, syncManychat } from '@/lib/sync/manychat';
@@ -57,6 +57,8 @@ async function manejarGET(req: NextRequest) {
       return NextResponse.json({ ok: false, error: e instanceof Error ? e.message : String(e) }, { status: 502 });
     }
   }
+  // ?solo=metaacciones → qué acciones informa Meta por campaña (solo lee; sirve para ubicar la de seguidores)
+  if (solo === 'metaacciones') return NextResponse.json(await accionesMeta().catch((e) => ({ error: (e as Error).message })));
   if (solo === 'agendas') {
     await correr('Agendas', async () => (await autoCorregirAgendas(sb, dry)).cambios.join('; ') || 'nada que corregir');
     return NextResponse.json({ ok: errores.length === 0, dry, resultados, errores });

@@ -1,12 +1,13 @@
 import type { ReactNode } from 'react';
 import type { Source } from '@/lib/types';
 import { pct } from '@/lib/format';
+import Info from './Info';
 
 export function Eyebrow({ children }: { children: ReactNode }) {
   return <div className="eyebrow">{children}</div>;
 }
 
-export function Seccion({ eyebrow, titulo, children, aside }: { eyebrow: string; titulo?: string; children: ReactNode; aside?: ReactNode }) {
+export function Seccion({ eyebrow, titulo, children, aside, info }: { eyebrow: string; titulo?: string; children: ReactNode; aside?: ReactNode; info?: ReactNode }) {
   return (
     <section className="flex min-w-0 flex-col gap-5">
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -14,7 +15,7 @@ export function Seccion({ eyebrow, titulo, children, aside }: { eyebrow: string;
           <Eyebrow>{eyebrow}</Eyebrow>
           {titulo && <h2 className="h2 mt-2">{titulo}</h2>}
         </div>
-        {aside}
+        {(aside || info) && <div className="flex items-center gap-3">{aside}{info && <Info>{info}</Info>}</div>}
       </div>
       {children}
     </section>
@@ -22,7 +23,7 @@ export function Seccion({ eyebrow, titulo, children, aside }: { eyebrow: string;
 }
 
 /** Bloque de la página: título chico a la izquierda, una línea de contexto, y el contenido con aire. */
-export function Bloque({ titulo, sub, children, aside }: { titulo: string; sub?: string; children: ReactNode; aside?: ReactNode }) {
+export function Bloque({ titulo, sub, children, aside, info }: { titulo: string; sub?: string; children: ReactNode; aside?: ReactNode; info?: ReactNode }) {
   return (
     <section className="flex min-w-0 flex-col gap-5">
       <div className="flex flex-wrap items-end justify-between gap-3 border-b border-border pb-3">
@@ -30,7 +31,7 @@ export function Bloque({ titulo, sub, children, aside }: { titulo: string; sub?:
           <h2 className="h3">{titulo}</h2>
           {sub && <div className="mt-0.5 text-[13px] text-text-disabled">{sub}</div>}
         </div>
-        {aside}
+        {(aside || info) && <div className="flex items-center gap-3">{aside}{info && <Info>{info}</Info>}</div>}
       </div>
       {children}
     </section>
@@ -119,7 +120,7 @@ export function Vacio({ texto }: { texto: string }) {
 /** Tarjeta de datos estilo referencia: título en tinta ember, ícono en círculo,
     número grande opcional con su comparación, y el gráfico abajo. */
 export function ChartCard({
-  titulo, sub, icono, color = 'blue', valor, comparacion, children, className = '',
+  titulo, sub, icono, color = 'blue', valor, comparacion, children, className = '', info,
 }: {
   titulo: string;
   sub?: string;
@@ -129,6 +130,8 @@ export function ChartCard({
   comparacion?: ReactNode;
   children: ReactNode;
   className?: string;
+  /** Aclaración que se ve al tocar el círculo con la "i" (arriba a la derecha) */
+  info?: ReactNode;
 }) {
   return (
     <div className={`card flex flex-col gap-5 ${className}`}>
@@ -137,7 +140,12 @@ export function ChartCard({
           <h3 className="card-title">{titulo}</h3>
           {sub && <div className="card-sub">{sub}</div>}
         </div>
-        {icono && <span className={`icon-badge icon-${color}`} aria-hidden>{icono}</span>}
+        {(icono || info) && (
+          <div className="flex shrink-0 items-center gap-2.5">
+            {info && <Info>{info}</Info>}
+            {icono && <span className={`icon-badge icon-${color}`} aria-hidden>{icono}</span>}
+          </div>
+        )}
       </div>
       {valor && (
         <div className="-mt-1">

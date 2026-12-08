@@ -21,7 +21,7 @@ const Numero = ({ valor, label }: { valor: string; label: string }) => (
 export default function AngulosWebinar({ angulos, cruce, editor }: { angulos: Angulo[]; cruce: Map<string, CruceAngulo>; editor: boolean }) {
   return (
     <div id="angulos-webinar" className="scroll-mt-6">
-      <Seccion eyebrow="Webinar · anuncios de Meta" titulo={`Ángulos del webinar · ${num(angulos.filter((a) => a.estado !== 'Descartado').length)}`}>
+      <Seccion eyebrow="Webinar · anuncios de Meta" titulo={`Ángulos del webinar · ${num(angulos.filter((a) => a.estado !== 'Descartado').length)}`} info={<>Agendas, ventas y cobrado: leads del webinar cuyo UTM o primer contacto tiene el nombre del anuncio. Si un lead coincide con dos ángulos del webinar, lo que pagó se reparte entre los dos.</>}>
         <ListasAngulo />
         <p className="max-w-3xl text-[14px] text-text-muted">
           Qué mensaje usa cada anuncio que lleva al webinar y cuántas ventas trae. Se cruza solo con los leads que entraron por el webinar, por el nombre del anuncio en su UTM: no se mezcla con los ángulos del contenido orgánico (Marketing).
@@ -85,9 +85,6 @@ export default function AngulosWebinar({ angulos, cruce, editor }: { angulos: An
             </article>
           );
         }) : <Vacio texto="Todavía no hay ángulos de webinar cargados." />}
-        <p className="text-[13px] text-text-disabled">
-          Agendas, ventas y cobrado: leads del webinar cuyo UTM o primer contacto tiene el nombre del anuncio. Si un lead coincide con dos ángulos del webinar, lo que pagó se reparte entre los dos.
-        </p>
       </Seccion>
     </div>
   );

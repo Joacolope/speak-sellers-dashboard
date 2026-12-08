@@ -232,6 +232,9 @@ export default async function PuntosDeContacto({ searchParams }: { searchParams:
         eyebrow="Ingeniería inversa"
         titulo={`${num(compradores.length)}${compradores.length !== ventasDelPeriodo.length ? ` de ${num(ventasDelPeriodo.length)}` : ''} ventas · ${usd(compradores.reduce((s, a) => s + (a.cash_collected ?? 0), 0))} cobrados`}
         aside={sinChat > 0 ? <span className="tag tag-gray">{num(sinChat)} sin conversación de ManyChat</span> : undefined}
+        info={<>&quot;Nos sigue desde&quot; y las piezas salen de las etiquetas de ManyChat (&quot;Nuevo Seguidor…&quot; y las que empiezan con fecha). El link a Instagram se busca solo entre los reels publicados ese día,
+              y la etapa (TOFU, MOFU, BOFU) es la del ángulo de Marketing de esa pieza. &quot;Primer DM&quot; es el alta del contacto en ManyChat.
+              Se actualiza solo cada mañana para las ventas que tienen su conversación de ManyChat cargada.</>}
       >
         {ventasDelPeriodo.length > 0 && (
           <div className="flex flex-col gap-3">
@@ -337,18 +340,13 @@ export default async function PuntosDeContacto({ searchParams }: { searchParams:
                 </tbody>
               </table>
             </div>
-            <p className="text-[13px] text-text-disabled">
-              &quot;Nos sigue desde&quot; y las piezas salen de las etiquetas de ManyChat (&quot;Nuevo Seguidor…&quot; y las que empiezan con fecha). El link a Instagram se busca solo entre los reels publicados ese día,
-              y la etapa (TOFU, MOFU, BOFU) es la del ángulo de Marketing de esa pieza. &quot;Primer DM&quot; es el alta del contacto en ManyChat.
-              Se actualiza solo cada mañana para las ventas que tienen su conversación de ManyChat cargada.
-            </p>
           </>
         ) : <Vacio texto="Sin ventas para este filtro." />}
       </Seccion>
       </div>
 
       {filasToques.length > 0 && (
-        <Seccion eyebrow="Qué tocaron los que compraron" titulo={`${num(filasToques.length)} piezas y materiales en ${num(conTags)} ventas`}>
+        <Seccion eyebrow="Qué tocaron los que compraron" titulo={`${num(filasToques.length)} piezas y materiales en ${num(conTags)} ventas`} info={<>Cuenta en cuántas ventas del período aparece cada pieza (una venta puede tocar varias, así que el cobrado no se suma entre filas). Sirve para ver qué contenido está detrás de la plata, no cuál &quot;cerró&quot; la venta.</>}>
           <div className="card overflow-x-auto !p-0">
             <table className="table">
               <thead>
@@ -373,13 +371,11 @@ export default async function PuntosDeContacto({ searchParams }: { searchParams:
               </tbody>
             </table>
           </div>
-          <p className="text-[13px] text-text-disabled">
-            Cuenta en cuántas ventas del período aparece cada pieza (una venta puede tocar varias, así que el cobrado no se suma entre filas). Sirve para ver qué contenido está detrás de la plata, no cuál &quot;cerró&quot; la venta.
-          </p>
         </Seccion>
       )}
 
-      <Seccion eyebrow="Proceso de venta · todo el historial" titulo="Cuánto tarda">
+      <Seccion eyebrow="Proceso de venta · todo el historial" titulo="Cuánto tarda" info={<>Medianas. Entre paréntesis, cuántas llamadas tienen el dato. &quot;Primer DM&quot; es el alta del contacto en ManyChat (solo leads con su conversación cargada);
+          la fecha en que agendó viene de GoHighLevel.</>}>
         <div className="card flex flex-col gap-7 !p-7">
           <div className="flex flex-wrap items-center gap-y-4">
             <Paso nombre="Primer DM" />
@@ -429,24 +425,17 @@ export default async function PuntosDeContacto({ searchParams }: { searchParams:
             </table>
           </div>
         )}
-        <p className="text-[13px] text-text-disabled">
-          Medianas. Entre paréntesis, cuántas llamadas tienen el dato. &quot;Primer DM&quot; es el alta del contacto en ManyChat (solo leads con su conversación cargada);
-          la fecha en que agendó viene de GoHighLevel.
-        </p>
       </Seccion>
 
-      <Seccion eyebrow="Perfil · todo el historial" titulo="Qué perfil compra">
+      <Seccion eyebrow="Perfil · todo el historial" titulo="Qué perfil compra" info={<>Llamadas = las que se presentaron. % cierre = ventas / llamadas presentadas (se muestra con 3 llamadas o más). Sale de las respuestas del formulario de agenda y del teléfono.</>}>
         <div className="grid gap-5 lg:grid-cols-3">
           <TablaPerfil titulo="Cuánto comisiona por mes (USD)" filas={perfilComisiones} />
           <TablaPerfil titulo="¿Es closer?" filas={perfilCloser} />
           <TablaPerfil titulo="País" filas={perfilPais} />
         </div>
-        <p className="text-[13px] text-text-disabled">
-          Llamadas = las que se presentaron. % cierre = ventas / llamadas presentadas (se muestra con 3 llamadas o más). Sale de las respuestas del formulario de agenda y del teléfono.
-        </p>
       </Seccion>
 
-      <ChartCard titulo="Cómo agendaron" sub="Todas las agendas del período: por setting o por el link en bio" icono={Iconos.tendencia} color="blue">
+      <ChartCard titulo="Cómo agendaron" sub="Todas las agendas del período: por setting o por el link en bio" icono={Iconos.tendencia} color="blue" info="Sin UTM = Setting: agendó con el calendario que le pasó el setter por Instagram. Con UTM de Instagram = agendó solo, por el link en bio.">
         <TablaUtm datos={utms} />
       </ChartCard>
     </>
