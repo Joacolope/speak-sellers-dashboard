@@ -144,7 +144,8 @@ async function manejarGET(req: NextRequest) {
   });
   // Planilla de finanzas: carga sola los pagos que faltan y después controla. El mes en curso y los dos anteriores,
   // porque las cuotas de una venta se anotan en la pestaña del mes en que se vendió
-  if (planillaId()) {
+  // Apagado: la planilla de finanzas se trabaja por otro lado. Para volver a prenderla, PLANILLA_AUTOMATICA=1 en Vercel.
+  if (planillaId() && process.env.PLANILLA_AUTOMATICA === '1') {
     const meses = [mesActual()];
     meses.unshift(mesAnterior(meses[0]));
     meses.unshift(mesAnterior(meses[0]));
