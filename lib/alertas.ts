@@ -98,13 +98,19 @@ export function alertas(b: RawBundle, hoy: string, metas: ProgresoMeta[] = []): 
     out.push({ nivel: 'yellow', texto: `${sAyer.sin_respuesta === 1 ? '1 mensaje' : `${sAyer.sin_respuesta} mensajes`} de ayer ${sAyer.sin_respuesta === 1 ? 'quedó' : 'quedaron'} sin responder en Instagram`, href: '/setter' });
 
   // Cierres nuevos (últimos 30 días) sin todo lo que hace falta para la trazabilidad inversa
-  // Hasta 3 van uno por uno; si son más, un solo aviso con los nombres (el detalle completo está en Cargar)
+  // Hasta 3 van uno por uno; si son más, un solo aviso que cuenta qué falta (el detalle completo está en Cargar)
   const traza = faltaTrazabilidad(b, hoy);
   const fechaCorta = (iso: string) => `${Number(dia(iso).slice(8, 10))}/${Number(dia(iso).slice(5, 7))}`;
   if (traza.length <= 3)
     for (const t of traza) out.push({ nivel: 'blue', texto: `Cierre de ${t.nombre} (${fechaCorta(t.fecha)}): falta ${t.faltan.join(', ')}`, href: '/cargar#trazabilidad' });
-  else
-    out.push({ nivel: 'blue', texto: `${traza.length} cierres de los últimos 30 días sin trazabilidad completa (Fathom, chat de ManyChat, origen o plataforma): ${nombres(traza.map((t) => `${t.nombre} (${fechaCorta(t.fecha)})`), 4)}`, href: '/cargar#trazabilidad' });
+  else {
+    const cuenta = (que: string) => traza.filter((t) => t.faltan.includes(que)).length;
+    const partes = [
+      ['la grabación de Fathom', 'sin Fathom'], ['la plataforma del pago', 'sin plataforma del pago'],
+      ['el link del chat de ManyChat', 'sin chat de ManyChat'], ['el primer punto de contacto', 'sin origen'],
+    ].map(([k, txt]) => [cuenta(k), txt] as const).filter(([n]) => n > 0).map(([n, txt]) => `${n} ${txt}`);
+    out.push({ nivel: 'blue', texto: `${traza.length} cierres de los últimos 30 días con trazabilidad incompleta: ${partes.join(', ')}. En Cargar → Trazabilidad está el detalle de cada uno.`, href: '/cargar#trazabilidad' });
+  }
 
   // Datos que faltan
   // Una fila que solo tiene datos automáticos (ManyChat, tiempos de respuesta) no cuenta como reporte del setter
@@ -132,7 +138,8 @@ export function faltaTrazabilidad(b: RawBundle, hoy: string): FaltaTrazabilidad[
       const funnel = funnelDeLead(l?.funnel, l?.fuente);
       const faltan: string[] = [];
       if (!a.fathom_url) faltan.push('la grabación de Fathom');
-      if (!l?.manychat_url && funnel !== 'Webinar' && l?.canal !== 'Outbound') faltan.push('el link del chat de ManyChat');
+      // Referidos o ventas sin setter pueden no tener chat de ManyChat: ahí no se pide
+           if (!l?.manychat_url && funnel !== 'Webinar' && l?.canal !== 'Outbound' && l?.fuente !== 'Referido' && l?.intervino_setter !== false) faltan.push('el link del chat de ManyChat');
       if (!l?.primer_punto_contacto?.trim()) faltan.push('el primer punto de contacto');
       if (b.cobranzas.some((c) => c.agenda_id === a.id && !c.es_reembolso && !c.plataforma)) faltan.push('la plataforma del pago');
       return { agendaId: a.id, nombre: l?.nombre ?? 'Sin nombre', fecha: a.fecha_llamada, faltan };
