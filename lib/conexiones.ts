@@ -56,11 +56,12 @@ export async function estadoConexiones(): Promise<Conexion[]> {
   const base: Promise<Conexion> = (async () => {
     if (!sb) return { clave: 'supabase', nombre: 'Base de datos (Supabase)', estado: 'falta', detalle: 'No hay credenciales de Supabase.', arreglo: 'En Vercel: Storage → Create Database → Supabase → Connect Project. Carga las variables sola. Después, Redeploy.' };
     try {
+      // "Última agenda" = la última vez que alguien agendó (no la llamada más lejana en el calendario)
       const [{ count: leads }, { data: ultima }] = await conTiempo(Promise.all([
         sb.from('leads').select('id', { count: 'exact', head: true }),
-        sb.from('agendas').select('fecha_llamada').order('fecha_llamada', { ascending: false }).limit(1).maybeSingle(),
+        sb.from('agendas').select('fecha_agendada').eq('ignorada', false).not('fecha_agendada', 'is', null).order('fecha_agendada', { ascending: false }).limit(1).maybeSingle(),
       ]));
-      return { clave: 'supabase', nombre: 'Base de datos (Supabase)', estado: 'ok', detalle: `Conectada · ${leads ?? 0} leads · última agenda ${ultima?.fecha_llamada ? fechaHora(ultima.fecha_llamada) : 'ninguna todavía'}` };
+      return { clave: 'supabase', nombre: 'Base de datos (Supabase)', estado: 'ok', detalle: `Conectada · ${leads ?? 0} leads · último agendamiento ${ultima?.fecha_agendada ? fechaHora(ultima.fecha_agendada) : 'ninguno todavía'}` };
     } catch (e) {
       return { clave: 'supabase', nombre: 'Base de datos (Supabase)', estado: 'error', detalle: `No se pudo leer: ${msg(e)}`, arreglo: 'Revisá que el último deploy haya terminado bien (el log tiene que decir "[db-setup] Schema aplicado").' };
     }
@@ -117,9 +118,13 @@ export async function estadoConexiones(): Promise<Conexion[]> {
       const { data } = await sb.from('log_agente').select('fecha').ilike('resumen', 'webhook GHL%').order('fecha', { ascending: false }).limit(1).maybeSingle();
       ultimo = data?.fecha ?? null;
     }
+    // Si hace más de 3 días que GHL no avisa, el workflow de GHL está apagado o roto: las agendas entran igual, pero con la actualización diaria
+    const viejo = ultimo ? Date.now() - Date.parse(ultimo) > 3 * 86400000 : false;
     return {
-      clave: 'webhook', nombre: 'Citas al instante (webhook de GHL)', estado: ultimo ? 'ok' : 'aviso',
-      detalle: ultimo ? `Última cita recibida ${fechaHora(ultimo)}` : 'Secreto configurado, pero todavía no llegó ninguna cita: falta el workflow en GHL o no hubo citas nuevas.',
+      clave: 'webhook', nombre: 'Citas al instante (webhook de GHL)', estado: ultimo && !viejo ? 'ok' : 'aviso',
+      detalle: !ultimo ? 'Secreto configurado, pero todavía no llegó ninguna cita: falta el workflow en GHL o no hubo citas nuevas.'
+        : viejo ? `GHL no avisa desde el ${fechaHora(ultimo)}: el workflow de GHL está apagado o falló. Las agendas entran igual con la actualización diaria (6:00 y 23:22), no al instante.`
+        : `Última cita recibida ${fechaHora(ultimo)}`,
       arreglo, opcional: true,
     };
   })();
@@ -186,8 +191,14 @@ export async function estadoConexiones(): Promise<Conexion[]> {
     if (!process.env.MANYCHAT_TOKEN) return { clave: 'manychat', nombre: 'ManyChat (etiquetas y recorrido de cada lead)', estado: 'falta', detalle: 'Falta MANYCHAT_TOKEN.', arreglo, opcional: true };
     try {
       const pagina = await conTiempo(apiManychat<{ name?: string }>('/fb/page/getInfo'));
-      const { count } = sb ? await sb.from('leads').select('id', { count: 'exact', head: true }).not('manychat_tags', 'is', null) : { count: 0 };
-      return { clave: 'manychat', nombre: 'ManyChat (etiquetas y recorrido de cada lead)', estado: 'ok', detalle: `${pagina.name ?? 'Cuenta conectada'} · ${count ?? 0} leads con etiquetas`, opcional: true };
+      // Solo se buscan en ManyChat los leads del dashboard (los que agendaron), no todos los contactos de ManyChat
+      const [{ count }, { count: total }] = sb
+        ? await Promise.all([
+            sb.from('leads').select('id', { count: 'exact', head: true }).not('manychat_url', 'is', null),
+            sb.from('leads').select('id', { count: 'exact', head: true }),
+          ])
+        : [{ count: 0 }, { count: 0 }];
+      return { clave: 'manychat', nombre: 'ManyChat (etiquetas y recorrido de cada lead)', estado: 'ok', detalle: `${pagina.name ?? 'Cuenta conectada'} · ${count ?? 0} de ${total ?? 0} leads del dashboard encontrados en ManyChat (el resto no tiene chat con ese nombre)`, opcional: true };
     } catch (e) {
       return { clave: 'manychat', nombre: 'ManyChat (etiquetas y recorrido de cada lead)', estado: 'error', detalle: msg(e), arreglo, opcional: true };
     }
