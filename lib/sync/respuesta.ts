@@ -87,7 +87,15 @@ export async function permisosMeta(): Promise<{ concedidos: string[]; faltan: st
   const r = await graph<{ data: { permission: string; status: string }[] }>('me/permissions', {}, token);
   const concedidos = (r.data ?? []).filter((p) => p.status === 'granted').map((p) => p.permission);
   const necesarios = ['instagram_manage_messages', 'pages_messaging', 'pages_manage_metadata', 'pages_read_engagement', 'instagram_basic'];
-  return { concedidos, faltan: necesarios.filter((n) => !concedidos.includes(n)) };
+  // De qué app es el token, de qué tipo (usuario de sistema o persona) y a qué cuentas alcanza cada permiso
+  const info = await graph<{ data?: { app_id?: string; application?: string; type?: string; expires_at?: number; granular_scopes?: { scope: string; target_ids?: string[] }[] } }>(
+    'debug_token', { input_token: token }, token,
+  ).then((d) => d.data ?? null).catch(() => null);
+  const token_info = info ? {
+    app_id: info.app_id, app: info.application, tipo: info.type, vence: info.expires_at ? new Date(info.expires_at * 1000).toISOString().slice(0, 10) : 'nunca',
+    alcance: (info.granular_scopes ?? []).filter((g) => /messag|instagram_basic|pages_manage_metadata/.test(g.scope)),
+  } : null;
+  return { concedidos, faltan: necesarios.filter((n) => !concedidos.includes(n)), token_info };
 }
 
 /**
