@@ -5,7 +5,7 @@ import { periodoAnterior } from './filtros';
 import { costosDelMes } from './costos';
 import { comisionesDelMes } from './comisiones';
 import { comisionesPlataformasDelMes } from './plataformas';
-import { diasDelMes, mesAnterior, mesCorto, mesDe, ratio } from './format';
+import { diasDelMes, hoyAR, mesAnterior, mesCorto, mesDe, ratio } from './format';
 
 export interface MetricasMes {
   mes: string;
@@ -316,6 +316,8 @@ export interface NivelFunnel {
   valor: number | null;
   esUsd?: boolean;
   porCloser?: Partial<Record<Closer, number>>;
+  /** Aclaración que se muestra debajo del embudo (ej.: faltan días de carga) */
+  nota?: string;
 }
 
 export function funnelMes(b: RawBundle, f: Filtros, funnel?: Funnel): NivelFunnel[] {
@@ -356,15 +358,19 @@ export function funnelMes(b: RawBundle, f: Filtros, funnel?: Funnel): NivelFunne
 
   // Orgánico / YouTube: Conversaciones → Agendas → Llamadas → Cierres. General: arranca en Agendas.
   const setter = b.setter.filter((x) => enPeriodo(f, x.fecha));
-  const sumN = (vals: (number | null | undefined)[]) => (vals.some((v) => v !== null && v !== undefined) ? vals.reduce<number>((acc, v) => acc + (v ?? 0), 0) : null);
   const conversaciones =
     !funnel ? m.conversaciones
-    // Orgánico = orgánicas + pagadas (Follow Me Ads lleva al perfil) + outbound con respuesta
-    : funnel === 'Orgánico' ? sumN(setter.map((x) => (x.conv_organicas ?? 0) + (x.conv_pagadas ?? 0) + (x.respuestas ?? 0) + (x.respuestas_wa ?? 0)))
+    // Orgánico = orgánicas + pagadas (Follow Me Ads lleva al perfil) + outbound con respuesta.
+    // Mismo número que la métrica general: si el setter no cargó las pagadas, entran las de Meta Ads.
+    : funnel === 'Orgánico' ? m.conversaciones
     : null; // YouTube: todavía sin fuente de conversaciones
+  // Días ya cerrados del período sin reporte del setter: el total de conversaciones queda corto
+  const hoy = hoyAR();
+  const cargados = new Set(setter.filter((x) => x.conv_organicas !== null && x.conv_organicas !== undefined).map((x) => x.fecha));
+  const faltan = funnel === 'Orgánico' ? diasDelMes(f.mes).filter((d) => d < hoy && enPeriodo(f, d) && !cargados.has(d)).length : 0;
   return [
     // En el embudo general no va: mezcla orgánico, pago y outbound, y la tasa no dice nada
-    ...(funnel ? [{ nombre: 'Conversaciones', valor: conversaciones }] : []),
+    ...(funnel ? [{ nombre: 'Conversaciones', valor: conversaciones, ...(faltan ? { nota: `Faltan ${faltan} ${faltan === 1 ? 'día' : 'días'} del reporte del setter: el número real es más alto.` } : {}) }] : []),
     ...nivelesFinales,
     { nombre: 'Llamadas presentadas', valor: ag.filter((a) => a.asistio === 'Asistió').length, porCloser: porCloser((a) => a.asistio === 'Asistió') },
     { nombre: 'Cierres', valor: ventas.length, porCloser: porCloser(esVenta) },

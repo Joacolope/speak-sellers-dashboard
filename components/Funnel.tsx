@@ -67,6 +67,9 @@ export default function Funnel({ niveles, sinAviso = false, color = 'var(--blue)
           </div>
         );
       })}
+      {niveles.filter((n) => n.nota).map((n) => (
+        <div key={n.nombre} className="mt-2 text-[13px] text-[var(--yellow-ink)]">{n.nota}</div>
+      ))}
       {!sinAviso && niveles.some((n) => n.valor === null) && (
         <div className="mt-2 text-[13px] text-text-disabled">
           {niveles[0].nombre === 'Registrados'

@@ -79,7 +79,7 @@ export default async function Inicio({ searchParams }: { searchParams: SearchPar
   const lista = calcularAlertas(bundle, hoy, enCurso ? metas.items : []);
   const cuotas = cuotasPorCobrar(bundle, hoy);
   const vsAnterior = (v: number) => (
-    <>vs. <span className="text-text-muted">{usd(v)}</span> en {nombreMes(mesAnterior(f.mes)).split(' ')[0].toLowerCase()}</>
+    <>vs. <span className="text-text-muted">{usd(v)}</span> {contra === 'mes anterior' ? `en ${nombreMes(mesAnterior(f.mes)).split(' ')[0].toLowerCase()}` : contra === 'día anterior' ? 'el día anterior' : `del ${contra}`}</>
   );
 
   return (
