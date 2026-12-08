@@ -23,7 +23,7 @@ export const maxDuration = 30;
  * El secreto es MANYCHAT_WEBHOOK_SECRET si está definido en Vercel; si no, uno derivado de CARGA_API_TOKEN
  * (así la URL que se pega en ManyChat no expone el token de carga). Con ?prueba=1 valida y no guarda.
  */
-export function secretoManychat(): string {
+function secretoManychat(): string {
   const propio = process.env.MANYCHAT_WEBHOOK_SECRET;
   if (propio && propio.length >= 16) return propio;
   const base = env.cargaToken();
