@@ -182,23 +182,11 @@ export async function syncIgOrganico(sb: SupabaseClient, dry = false): Promise<s
     console.warn('IG follower_count:', e);
   }
 
-  // Mensajería de ayer → setter_diario (conversaciones orgánicas)
-  let convOrg: number | null = null;
-  try {
-    const msg = await graph<Insights>(`${igUser}/insights`, { metric: 'total_interactions', period: 'day', metric_type: 'total_value', since: ayer, until: ayer });
-    convOrg = metrica(msg, 'total_interactions');
-  } catch {
-    convOrg = null;
-  }
-
   if (!dry) {
     await sb.from('organico_diario').upsert({
       fecha: ayer, views_primera: views1, views_ultima: viewsUlt, cantidad_historias: nHist || null, respuestas: nHist ? respuestas : null,
       formato_reel: formatoAyer, tipo_cta: ctaAyer, comentarios_48h: comentariosAyer, source: 'ig', updated_at: new Date().toISOString(),
     }, { onConflict: 'fecha' });
-    if (convOrg !== null) {
-      await sb.from('setter_diario').upsert({ fecha: ayer, conv_organicas: convOrg, source: 'ig', updated_at: new Date().toISOString() }, { onConflict: 'fecha' });
-    }
   }
   return `${nHist} historias, ${nReels} reels${repaso ? ' (repaso 120 días)' : ''}, ${nSeg} seguidores nuevos en 30 días`;
 }

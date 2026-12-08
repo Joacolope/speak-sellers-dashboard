@@ -153,6 +153,18 @@ alter table setter_diario add column if not exists pct_rapidas numeric(5,4);
 alter table setter_diario add column if not exists sin_respuesta int;
 alter table setter_diario add column if not exists conv_api int;          -- conversaciones con ida y vuelta según Instagram
 alter table setter_diario add column if not exists respuestas_lentas jsonb;
+-- Conversaciones nuevas del día contadas solas por el webhook de ManyChat (se usan si el setter no cargó su reporte).
+alter table setter_diario add column if not exists conv_manychat int;
+alter table setter_diario add column if not exists chats_manychat int;   -- personas distintas que escribieron ese día
+create table if not exists conversaciones_manychat (
+  fecha date not null,
+  subscriber_id text not null,
+  nombre text,
+  instagram text,
+  nuevo boolean not null default false,   -- el contacto se creó ese día en ManyChat
+  created_at timestamptz not null default now(),
+  primary key (fecha, subscriber_id)
+);
 
 create table if not exists ads_diario (
   id uuid primary key default gen_random_uuid(),
@@ -638,7 +650,7 @@ $$;
 do $$
 declare t text;
 begin
-  foreach t in array array['leads','agendas','cobranzas','setter_diario','ads_diario','campanas_meta','organico_diario','organico_piezas','ajustes_mensuales','costos','comisiones','comisiones_plataformas','webinars','log_agente','angulos'] loop
+  foreach t in array array['leads','agendas','cobranzas','setter_diario','ads_diario','campanas_meta','organico_diario','organico_piezas','ajustes_mensuales','costos','comisiones','comisiones_plataformas','webinars','log_agente','angulos','conversaciones_manychat'] loop
     execute format('alter table %I enable row level security', t);
     execute format('alter table %I force row level security', t);
     execute format('drop policy if exists %I_anon_lee on %I', t, t);           -- política vieja, insegura

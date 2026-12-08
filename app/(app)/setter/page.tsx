@@ -37,9 +37,13 @@ export default async function Setter({ searchParams }: { searchParams: SearchPar
   const rs = resumenSemanal(bundle.respuestaSemanal, f);
   // La semana que terminó más recientemente (el lunes de ayer: un lunes sugiere la semana anterior completa)
   const semanaSugerida = lunesDe(new Date(Date.now() - 3 * 3600000 - 86400000).toISOString().slice(0, 10));
-  const origenConv = (o: 'setter' | 'meta' | 'ig' | null) => (o === 'meta' ? 'según Meta Ads (el setter no las cargó)' : o === 'ig' ? 'estimadas con la API de Instagram' : o === 'setter' ? 'planilla del setter' : 'sin cargar');
+  const origenConv = (o: 'setter' | 'meta' | 'ig' | 'manychat' | 'setter+manychat' | null) => (o === 'manychat' ? 'contadas por ManyChat (sin las pagadas)' : o === 'setter+manychat' ? 'reporte del setter; los días sin reporte, ManyChat' : o === 'meta' ? 'según Meta Ads (el setter no las cargó)' : o === 'ig' ? 'estimadas con la API de Instagram' : o === 'setter' ? 'planilla del setter' : 'sin cargar');
   const convApi = filas.reduce((acc, s) => acc + (s.conv_api ?? 0), 0);
-  const chart = filas.map((s) => ({ x: s.fecha.slice(8), organicas: s.conv_organicas ?? 0, pagadas: s.conv_pagadas ?? 0, outbound: (s.respuestas ?? 0) + (s.respuestas_wa ?? 0) }));
+  // Conteo automático de ManyChat (webhook): personas que escribieron y cuántas eran nuevas
+  const diasMc = filas.filter((s) => s.chats_manychat != null || s.conv_manychat != null);
+  const chatsMc = diasMc.reduce((acc, s) => acc + (s.chats_manychat ?? 0), 0);
+  const nuevasMc = diasMc.reduce((acc, s) => acc + (s.conv_manychat ?? 0), 0);
+  const chart = filas.map((s) => ({ x: s.fecha.slice(8), organicas: s.conv_organicas ?? s.conv_manychat ?? 0, pagadas: s.conv_pagadas ?? 0, outbound: (s.respuestas ?? 0) + (s.respuestas_wa ?? 0) }));
 
   return (
     <>
@@ -64,6 +68,11 @@ export default async function Setter({ searchParams }: { searchParams: SearchPar
         <div className="card flex flex-col gap-3"><div className="metric">{num(sum('links_enviados'))}</div><div className="text-[14px] text-text-muted">Links enviados</div><div className="text-[13px] text-text-disabled">Links de agenda mandados</div></div>
         <div className="card flex flex-col gap-3"><div className="metric">{num(totOut)}</div><div className="text-[14px] text-text-muted">Conv. outbound con respuesta</div><div className="text-[13px] text-text-disabled">IG {num(outIg.resp)} · WA {num(outWa.resp)}</div></div>
       </section>
+      {diasMc.length > 0 && (
+        <div className="text-[13px] text-text-muted">
+          ManyChat contó solo {num(chatsMc)} {chatsMc === 1 ? 'persona que escribió' : 'personas que escribieron'} en {diasMc.length} {diasMc.length === 1 ? 'día' : 'días'}: {num(nuevasMc)} {nuevasMc === 1 ? 'era nueva' : 'eran nuevas'}. Los días con reporte del setter usan el número del setter.
+        </div>
+      )}
       </Bloque>
 
       <Bloque titulo="De conversación a agenda" sub="Qué porcentaje de las charlas termina en una llamada agendada">

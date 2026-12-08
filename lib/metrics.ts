@@ -14,7 +14,7 @@ export interface MetricasMes {
   conv_pagadas: number | null;
   /** De dónde salió el número: planilla del setter, Meta Ads o estimado con la API de Instagram */
   conv_pagadas_origen: 'setter' | 'meta' | null;
-  conv_organicas_origen: 'setter' | 'ig' | null;
+  conv_organicas_origen: 'setter' | 'manychat' | 'setter+manychat' | 'ig' | null;
   /** Outbound con ida y vuelta: mensajes en frío/seguimiento que tuvieron respuesta. */
   conv_outbound: number | null;
   /** Conversaciones con ida y vuelta = inbound (orgánicas + pagadas) + outbound con respuesta. */
@@ -253,11 +253,17 @@ export function metricasMes(b: RawBundle, f: Filtros): MetricasMes {
   const convOrgSetter = sumNullable(setter, (s) => s.conv_organicas);
   const convPagSetter = sumNullable(setter, (s) => s.conv_pagadas);
   // Si el setter no cargó las pagadas, se toman las conversaciones iniciadas desde Meta Ads (llegan solas)
-  const convPagMeta = sumNullable(b.ads.filter((a) => enPeriodo(f, a.fecha)), (a) => a.conversaciones);
+  const adsPeriodo = b.ads.filter((a) => enPeriodo(f, a.fecha));
+  const convPagMeta = sumNullable(adsPeriodo, (a) => a.conversaciones);
   const convPag = convPagSetter ?? convPagMeta;
-  // Si no cargó las orgánicas, se estiman con las conversaciones con ida y vuelta de Instagram (API) menos las pagadas
+  // Día por día: lo que cargó el setter; si ese día no cargó, las conversaciones nuevas que contó ManyChat
+  // menos las pagadas de ese día (ManyChat cuenta todas juntas y las pagadas ya se suman aparte).
+  const pagadasDelDia = (s: (typeof setter)[number]) => s.conv_pagadas ?? adsPeriodo.filter((a) => a.fecha === s.fecha).reduce((acc, a) => acc + (a.conversaciones ?? 0), 0);
+  const diasManychat = setter.filter((s) => s.conv_organicas == null && s.conv_manychat != null).length;
+  const convOrgDias = sumNullable(setter, (s) => s.conv_organicas ?? (s.conv_manychat == null ? null : Math.max(0, s.conv_manychat - pagadasDelDia(s))));
+  // Si no hay ni setter ni ManyChat, se estiman con las conversaciones con ida y vuelta de Instagram (API) menos las pagadas
   const convApi = sumNullable(setter, (s) => s.conv_api);
-  const convOrg = convOrgSetter ?? (convApi === null ? null : Math.max(0, convApi - (convPag ?? 0)));
+  const convOrg = convOrgDias ?? (convApi === null ? null : Math.max(0, convApi - (convPag ?? 0)));
   // Outbound con respuesta: Instagram + WhatsApp
   const convOut = sumNullable(setter, (s) => (s.respuestas == null && s.respuestas_wa == null ? null : (s.respuestas ?? 0) + (s.respuestas_wa ?? 0)));
   const conversaciones = convOrg === null && convPag === null && convOut === null ? null : (convOrg ?? 0) + (convPag ?? 0) + (convOut ?? 0);
@@ -274,7 +280,7 @@ export function metricasMes(b: RawBundle, f: Filtros): MetricasMes {
     conv_organicas: convOrg,
     conv_pagadas: convPag,
     conv_pagadas_origen: convPagSetter !== null ? 'setter' : convPagMeta !== null ? 'meta' : null,
-    conv_organicas_origen: convOrgSetter !== null ? 'setter' : convOrg !== null ? 'ig' : null,
+    conv_organicas_origen: convOrgDias !== null ? (!diasManychat ? 'setter' : convOrgSetter === null ? 'manychat' : 'setter+manychat') : convOrg !== null ? 'ig' : null,
     conv_outbound: convOut,
     conversaciones,
     seguimientos: sumNullable(setter, (s) => s.seguimientos),
@@ -364,13 +370,13 @@ export function funnelMes(b: RawBundle, f: Filtros, funnel?: Funnel): NivelFunne
     // Mismo número que la métrica general: si el setter no cargó las pagadas, entran las de Meta Ads.
     : funnel === 'Orgánico' ? m.conversaciones
     : null; // YouTube: todavía sin fuente de conversaciones
-  // Días ya cerrados del período sin reporte del setter: el total de conversaciones queda corto
+  // Días ya cerrados del período sin reporte del setter ni conteo de ManyChat: el total de conversaciones queda corto
   const hoy = hoyAR();
-  const cargados = new Set(setter.filter((x) => x.conv_organicas !== null && x.conv_organicas !== undefined).map((x) => x.fecha));
+  const cargados = new Set(setter.filter((x) => x.conv_organicas != null || x.conv_manychat != null).map((x) => x.fecha));
   const faltan = funnel === 'Orgánico' ? diasDelMes(f.mes).filter((d) => d < hoy && enPeriodo(f, d) && !cargados.has(d)).length : 0;
   return [
     // En el embudo general no va: mezcla orgánico, pago y outbound, y la tasa no dice nada
-    ...(funnel ? [{ nombre: 'Conversaciones', valor: conversaciones, ...(faltan ? { nota: `Faltan ${faltan} ${faltan === 1 ? 'día' : 'días'} del reporte del setter: el número real es más alto.` } : {}) }] : []),
+    ...(funnel ? [{ nombre: 'Conversaciones', valor: conversaciones, ...(faltan ? { nota: `Faltan ${faltan} ${faltan === 1 ? 'día' : 'días'} sin reporte del setter ni conteo de ManyChat: el número real es más alto.` } : {}) }] : []),
     ...nivelesFinales,
     { nombre: 'Llamadas presentadas', valor: ag.filter((a) => a.asistio === 'Asistió').length, porCloser: porCloser((a) => a.asistio === 'Asistió') },
     { nombre: 'Cierres', valor: ventas.length, porCloser: porCloser(esVenta) },

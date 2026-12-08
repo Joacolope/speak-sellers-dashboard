@@ -168,6 +168,11 @@ export interface SetterDiario {
   pct_rapidas?: number | null;
   sin_respuesta?: number | null;
   conv_api?: number | null;
+  /** Conversaciones nuevas del día contadas por el webhook de ManyChat */
+  conv_manychat?: number | null;
+  /** Personas distintas que escribieron ese día según ManyChat (nuevas o no) */
+  chats_manychat?: number | null;
+  notas?: string | null;
   respuestas_lentas?: { usuario: string; llego: string; espera_min: number | null }[] | null;
   seguimientos?: number | null;
   links_enviados?: number | null;

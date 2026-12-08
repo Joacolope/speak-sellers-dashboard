@@ -97,7 +97,9 @@ export function alertas(b: RawBundle, hoy: string, metas: ProgresoMeta[] = []): 
     out.push({ nivel: 'yellow', texto: `${sAyer.sin_respuesta === 1 ? '1 mensaje' : `${sAyer.sin_respuesta} mensajes`} de ayer ${sAyer.sin_respuesta === 1 ? 'quedó' : 'quedaron'} sin responder en Instagram`, href: '/setter' });
 
   // Datos que faltan
-  if (b.setter.length && !b.setter.some((s) => s.fecha === ayer))
+  // Una fila que solo tiene datos automáticos (ManyChat, tiempos de respuesta) no cuenta como reporte del setter
+  const cargoSetter = (s: RawBundle['setter'][number]) => [s.conv_organicas, s.conv_pagadas, s.conv_frio, s.frio_wa, s.seguimientos, s.links_enviados, s.agendas].some((v) => v != null) || Boolean(s.notas);
+  if (b.setter.length && !b.setter.some((s) => s.fecha === ayer && cargoSetter(s)))
     out.push({ nivel: 'blue', texto: 'Falta cargar el setter de ayer', href: '/setter' });
 
   return out;
