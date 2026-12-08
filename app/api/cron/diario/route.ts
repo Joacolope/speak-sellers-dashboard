@@ -20,7 +20,7 @@ export const maxDuration = 300;
 export const dynamic = 'force-dynamic';
 
 /**
- * Cron diario (06:00 AR = 09:00 UTC, ver vercel.json).
+ * Cron diario (06:00 AR = 09:00 UTC, ver vercel.json). La tarea programada de las 23:22 AR también lo llama.
  * Probar a mano: GET /api/cron/diario?dry=1 con header Authorization: Bearer $CRON_SECRET.
  * Si una fuente falla, las otras siguen; el error queda en log_agente.
  */
@@ -142,10 +142,12 @@ async function manejarGET(req: NextRequest) {
     }
     return `${reels.length} publicaciones revisadas${caidos.length ? `, ${caidos.length} sin respuesta automática` : ''}`;
   });
-  // Planilla de finanzas: carga sola los pagos que faltan y después controla. El mes en curso y, la primera semana, también el anterior
+  // Planilla de finanzas: carga sola los pagos que faltan y después controla. El mes en curso y los dos anteriores,
+  // porque las cuotas de una venta se anotan en la pestaña del mes en que se vendió
   if (planillaId()) {
     const meses = [mesActual()];
-    if (new Date().getUTCDate() <= 7) meses.unshift(mesAnterior(meses[0]));
+    meses.unshift(mesAnterior(meses[0]));
+    meses.unshift(mesAnterior(meses[0]));
     for (const mes of meses) {
       await correr(`Planilla ${mes}`, async () => {
         const c = await cargarDesdePlanilla(sb, mes, dry);
@@ -166,8 +168,8 @@ async function manejarGET(req: NextRequest) {
     const r = await ordenarPipeline(sb, dry);
     return r.cambios.length ? `${dry ? 'movería' : 'movió'} ${r.cambios.length}: ${r.cambios.join('; ')}` : 'todo en su etapa';
   });
-  // ManyChat al final: así los compradores que cargó la planilla ya se buscan y se vinculan hoy mismo
-  if (process.env.MANYCHAT_TOKEN) await correr('ManyChat', () => syncManychat(sb, dry));
+  // ManyChat (etiquetas y chat de cada comprador) ya no corre todos los días: el link del chat se carga con la
+  // trazabilidad de cada venta. Se puede correr a mano con ?solo=manychat.
   // Tiempo de respuesta por DMs: Meta no lo permite sin "acceso avanzado"; sale de Business Suite (Setter)
 
   // El token de Meta de 60 días vence: avisar 10 días antes (queda en Avisos del Inicio)
