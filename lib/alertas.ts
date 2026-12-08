@@ -97,20 +97,8 @@ export function alertas(b: RawBundle, hoy: string, metas: ProgresoMeta[] = []): 
   if (sAyer?.sin_respuesta)
     out.push({ nivel: 'yellow', texto: `${sAyer.sin_respuesta === 1 ? '1 mensaje' : `${sAyer.sin_respuesta} mensajes`} de ayer ${sAyer.sin_respuesta === 1 ? 'quedó' : 'quedaron'} sin responder en Instagram`, href: '/setter' });
 
-  // Cierres nuevos (últimos 30 días) sin todo lo que hace falta para la trazabilidad inversa
-  // Hasta 3 van uno por uno; si son más, un solo aviso que cuenta qué falta (el detalle completo está en Cargar)
-  const traza = faltaTrazabilidad(b, hoy);
-  const fechaCorta = (iso: string) => `${Number(dia(iso).slice(8, 10))}/${Number(dia(iso).slice(5, 7))}`;
-  if (traza.length <= 3)
-    for (const t of traza) out.push({ nivel: 'blue', texto: `Cierre de ${t.nombre} (${fechaCorta(t.fecha)}): falta ${t.faltan.join(', ')}`, href: '/cargar#trazabilidad' });
-  else {
-    const cuenta = (que: string) => traza.filter((t) => t.faltan.includes(que)).length;
-    const partes = [
-      ['la grabación de Fathom', 'sin Fathom'], ['la plataforma del pago', 'sin plataforma del pago'],
-      ['el link del chat de ManyChat', 'sin chat de ManyChat'], ['el primer punto de contacto', 'sin origen'],
-    ].map(([k, txt]) => [cuenta(k), txt] as const).filter(([n]) => n > 0).map(([n, txt]) => `${n} ${txt}`);
-    out.push({ nivel: 'blue', texto: `${traza.length} cierres de los últimos 30 días con trazabilidad incompleta: ${partes.join(', ')}. En Cargar → Trazabilidad está el detalle de cada uno.`, href: '/cargar#trazabilidad' });
-  }
+  // Avisos de trazabilidad (Fathom, chat, origen, plataforma) desactivados por ahora a pedido del equipo.
+  // El detalle de lo que falta sigue en Cargar → Trazabilidad (faltaTrazabilidad).
 
   // Datos que faltan
   // Una fila que solo tiene datos automáticos (ManyChat, tiempos de respuesta) no cuenta como reporte del setter
