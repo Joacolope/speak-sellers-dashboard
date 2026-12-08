@@ -36,6 +36,7 @@ Costos (software): `POST /api/costos`
 | "La comisión de Andrea es 10%" | `comisiones`: `closer=Andrea`, `porcentaje=10`, `fecha_alta` = desde cuándo (o `POST /api/comisiones`) |
 | "Este lead vino por el webinar / por YouTube" | `leads.funnel = 'Webinar'` o `'YouTube'` (si no, `Orgánico`, que incluye Follow Me Ads) |
 | "El webinar del 4/10 tuvo 975 registrados y 240 asistentes" | `webinars` (upsert por fecha) o `POST /api/cargar` con `tipo: "webinar"`, `fecha`, `registrados`, `asistentes` |
+| "Este es el Fathom de la llamada de Elías" | `POST /api/cargar` con `tipo: "fathom"`, `nombre`, `fathom_url` (y `fecha` si tiene más de una llamada) |
 | "Dimos de baja Zoom" | `costos`: `fecha_baja` = último día pagado |
 
 ## Reglas
@@ -46,3 +47,4 @@ Costos (software): `POST /api/costos`
 4. Montos en USD tal cual se cobran. Si es ARS, pedir el equivalente en USD; no convertir solo.
 5. Responder con el cambio hecho y el efecto en el total del mes, en una línea.
 6. Si el dato no tiene dónde ir, decirlo. No inventar columnas.
+7. Links de Fathom: cada vez que aparezca un link `fathom.video/...` (en un mensaje, un chat exportado o un reporte de venta), se carga en la llamada de esa venta en el momento, sin esperar a que lo pidan. La venta se identifica por el nombre o la fecha que acompaña al link en el reporte. Si no queda claro de quién es, se pregunta en la misma respuesta mostrando el link completo. Nunca se deja un link sin cargar ni sin preguntar.
