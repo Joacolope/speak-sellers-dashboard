@@ -76,7 +76,7 @@ export default async function Conexiones() {
       </section>
 
       <div className="text-[13px] text-text-disabled">
-        Lo que no está acá (metas del mes, costos, comisiones) se carga desde el propio dashboard. <Link href="/" className="hover:text-text">Volver al inicio →</Link>
+        Lo que no está acá (costos, comisiones) se carga desde el propio dashboard. <Link href="/" className="hover:text-text">Volver al inicio →</Link>
       </div>
     </>
   );

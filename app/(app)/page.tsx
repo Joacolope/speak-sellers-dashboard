@@ -18,12 +18,10 @@ import {
 import ClosersDesplegable, { type DetalleCloser } from '@/components/ClosersDesplegable';
 import TablaUtm from '@/components/TablaUtm';
 import Alertas from '@/components/Alertas';
-import MetasMes from '@/components/MetasMes';
 import CuotasPorCobrar from '@/components/CuotasPorCobrar';
 import { alertas as calcularAlertas } from '@/lib/alertas';
 import { progresoMetas } from '@/lib/metas';
 import { cuotasPorCobrar } from '@/lib/cuotas';
-import { getSesion, puede } from '@/lib/auth';
 import Link from 'next/link';
 import { comisionesDelMes } from '@/lib/comisiones';
 import { fechaCorta, fechaLarga, hoyAR, mesAnterior, mesDe, nombreMes, num, pct, usd, variacion } from '@/lib/format';
@@ -37,7 +35,6 @@ const semaforo = (v: number | null, objetivo: number): 'green' | 'yellow' | 'red
 
 export default async function Inicio({ searchParams }: { searchParams: SearchParams & { ok?: string; error?: string } }) {
   const bundle = await getBundle();
-  const sesion = await getSesion();
   const f = leerFiltros(searchParams);
   const meses = mesesDisponibles(bundle, f.mes);
   const { actual, anterior } = metricasConAnterior(bundle, f);
@@ -81,8 +78,6 @@ export default async function Inicio({ searchParams }: { searchParams: SearchPar
   const metas = progresoMetas(bundle, f, hoy);
   const lista = calcularAlertas(bundle, hoy, enCurso ? metas.items : []);
   const cuotas = cuotasPorCobrar(bundle, hoy);
-  const ok = typeof searchParams.ok === 'string' ? searchParams.ok : null;
-  const error = typeof searchParams.error === 'string' ? searchParams.error : null;
   const vsAnterior = (v: number) => (
     <>vs. <span className="text-text-muted">{usd(v)}</span> en {nombreMes(mesAnterior(f.mes)).split(' ')[0].toLowerCase()}</>
   );
@@ -133,20 +128,6 @@ export default async function Inicio({ searchParams }: { searchParams: SearchPar
         <StatCard contra={contra} label="% Asistencia" valor={pct(actual.pct_asistencia)} variacion={variacion(actual.pct_asistencia, anterior.pct_asistencia)} icono={Iconos.asistencia} color={semaforo(actual.pct_asistencia, OBJETIVOS.asistencia)} serie={{ data: sk.asistencia, labels: sk.labels, formato: 'pct' }} />
         <StatCard contra={contra} label="% Cierre s/ no-show" valor={pct(actual.pct_cierre_sin_noshow)} variacion={variacion(actual.pct_cierre_sin_noshow, anterior.pct_cierre_sin_noshow)} icono={Iconos.cierre} color={semaforo(actual.pct_cierre_sin_noshow, OBJETIVOS.cierre)} serie={{ data: sk.cierreSinNoShow, labels: sk.labels, formato: 'pct' }} />
         <StatCard contra={contra} label="% Cierre / presentadas" valor={pct(actual.pct_cierre_asistencia)} variacion={variacion(actual.pct_cierre_asistencia, anterior.pct_cierre_asistencia)} icono={Iconos.cierre} color={semaforo(actual.pct_cierre_asistencia, OBJETIVOS.cierre)} serie={{ data: sk.cierrePresentadas, labels: sk.labels, formato: 'pct' }} />
-      </section>
-      </Bloque>
-
-      {/* Metas del mes y lo que falta cobrar */}
-      <Bloque titulo="Metas y cobros" sub="A dónde queremos llegar y qué falta entrar">
-      <section id="metas" className="grid scroll-mt-6 gap-5 lg:grid-cols-3">
-        <ChartCard titulo="Meta del mes" sub={`${nombreMes(f.mes)} · avance y proyección a fin de mes`} icono={Iconos.tendencia} color="green" className="lg:col-span-2">
-          {ok && <div className="ok text-[14px]">{ok}</div>}
-          {error && <div className="bad text-[14px]">{error}</div>}
-          <MetasMes items={metas.items} transcurridos={metas.transcurridos} dias={metas.dias} mes={f.mes} editable={puede(sesion, 'editor')} />
-        </ChartCard>
-        <ChartCard titulo="Cuotas por cobrar" sub="Lo que falta cobrar de ventas en cuotas" icono={Iconos.cash} color="yellow">
-          <CuotasPorCobrar {...cuotas} />
-        </ChartCard>
       </section>
       </Bloque>
 
@@ -250,8 +231,11 @@ export default async function Inicio({ searchParams }: { searchParams: SearchPar
       </section>
       </Bloque>
 
-      <Bloque titulo="Avisos" sub="Qué falta cargar y cuándo se actualizó cada fuente">
+      <Bloque titulo="Avisos" sub="Qué falta cargar, cuotas por cobrar y cuándo se actualizó cada fuente">
         <Avisos pendientes={pendientes} actualizaciones={bundle.actualizaciones} />
+        <ChartCard titulo="Cuotas por cobrar" sub="Lo que falta cobrar de ventas en cuotas · el detalle está en Cobranzas" icono={Iconos.cash} color="yellow">
+          <CuotasPorCobrar {...cuotas} />
+        </ChartCard>
       </Bloque>
     </>
   );
