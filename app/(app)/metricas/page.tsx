@@ -55,7 +55,7 @@ export default async function Metricas({ searchParams }: { searchParams: SearchP
                 <th className="num" title="Inbound + outbound con ida y vuelta">Conversaciones</th>
                 <th className="num">Seguimientos</th>
                 <th className="num">Links</th>
-                <th className="num" title="Tiempo típico de respuesta en los DMs de Instagram">Tiempo resp.</th>
+                <th className="num" title="Tiempo de respuesta en los DMs de Instagram">Tiempo resp.</th>
                 <th className="num">Agendas totales</th>
                 {FUNNELS.map((fu) => <th key={fu} className="num">Agendas {fu.toLowerCase()}</th>)}
                 <th className="num">Llamadas presentadas</th>

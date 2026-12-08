@@ -113,7 +113,7 @@ const Paso = ({ nombre, tramo, n }: { nombre: string; tramo?: string; n?: number
       <div className="flex min-w-[130px] flex-1 flex-col items-center gap-1 px-2 text-center">
         <div className="text-[20px] leading-none tabular-nums text-text [font-family:var(--font-polysans)]">{tramo}</div>
         <div className="h-px w-full bg-[color-mix(in_srgb,var(--text)_25%,transparent)]" />
-        <div className="text-[12px] text-text-disabled">{n ? `tiempo típico de ${n}` : 'sin datos'}</div>
+        <div className="text-[12px] text-text-disabled">{n ? `promedio de ${n}` : 'sin datos'}</div>
       </div>
     )}
     <div className="rounded-full bg-[var(--surface-2)] px-4 py-2 text-[14px] text-text">{nombre}</div>
@@ -138,11 +138,7 @@ function Pieza({ rotulo, p }: { rotulo: string; p: PiezaDelLead }) {
   );
 }
 
-const mediana = (v: number[]) => {
-  if (!v.length) return null;
-  const o = [...v].sort((a, b) => a - b);
-  return o.length % 2 ? o[(o.length - 1) / 2] : (o[o.length / 2 - 1] + o[o.length / 2]) / 2;
-};
+const promedio = (v: number[]) => (v.length ? v.reduce((a, b) => a + b, 0) / v.length : null);
 
 export default async function PuntosDeContacto({ searchParams }: { searchParams: SearchParams }) {
   const bundle = await getBundle();
@@ -181,7 +177,7 @@ export default async function PuntosDeContacto({ searchParams }: { searchParams:
   const diasHastaCompra = compradores
     .filter((a) => a.lead?.manychat_desde)
     .map((a) => Math.max(0, Math.round((Date.parse(a.fecha_llamada) - Date.parse(a.lead!.manychat_desde!)) / 86400000)));
-  const med = mediana(diasHastaCompra);
+  const med = promedio(diasHastaCompra);
   const rapidas = diasHastaCompra.filter((d) => d <= 14).length;
 
   // Qué tocaron los que compraron: piezas (etiquetas con fecha), aperturas y material que se les mandó
@@ -255,7 +251,7 @@ export default async function PuntosDeContacto({ searchParams }: { searchParams:
                 <div className="text-[13px] text-text-disabled">
                   {med === null
                     ? 'Falta el dato de ManyChat de estas ventas.'
-                    : `Tiempo típico de ${num(diasHastaCompra.length)} de ${num(compradores.length)} ventas · ${num(rapidas)} compraron en 2 semanas o menos`}
+                    : `Promedio de ${num(diasHastaCompra.length)} de ${num(compradores.length)} ventas · ${num(rapidas)} compraron en 2 semanas o menos`}
                 </div>
               </div>
             </div>
@@ -374,17 +370,17 @@ export default async function PuntosDeContacto({ searchParams }: { searchParams:
         </Seccion>
       )}
 
-      <Seccion eyebrow="Proceso de venta · todo el historial" titulo="Cuánto tarda" info={<><Def t="Tiempo típico">es el caso del medio: la mitad tardó menos y la otra mitad tardó más. Se usa en lugar del promedio porque un solo caso muy largo no lo deforma.</Def><Def t="Entre paréntesis">cuántas llamadas tienen ese dato.</Def><Def t="Primer DM">el día en que el contacto se creó en ManyChat. Solo se conoce en los leads con su conversación cargada.</Def><Def t="Fecha de agenda">viene de GoHighLevel.</Def></>}>
+      <Seccion eyebrow="Proceso de venta · todo el historial" titulo="Cuánto tarda" info={<><Def t="Tiempos">son promedios: la suma de lo que tardó cada lead, dividido la cantidad de leads.</Def><Def t="Entre paréntesis">cuántas llamadas tienen ese dato.</Def><Def t="Primer DM">el día en que el contacto se creó en ManyChat. Solo se conoce en los leads con su conversación cargada.</Def><Def t="Fecha de agenda">viene de GoHighLevel.</Def></>}>
         <div className="card flex flex-col gap-7 !p-7">
           <div className="flex flex-wrap items-center gap-y-4">
             <Paso nombre="Primer DM" />
-            <Paso nombre="Agenda" tramo={enPalabras(vel.dmAAgenda.mediana)} n={vel.dmAAgenda.n} />
-            <Paso nombre="Llamada" tramo={enPalabras(vel.agendaALlamada.mediana)} n={vel.agendaALlamada.n} />
+            <Paso nombre="Agenda" tramo={enPalabras(vel.dmAAgenda.promedio)} n={vel.dmAAgenda.n} />
+            <Paso nombre="Llamada" tramo={enPalabras(vel.agendaALlamada.promedio)} n={vel.agendaALlamada.n} />
           </div>
           <div className="flex flex-wrap items-end gap-x-12 gap-y-5">
             <div>
-              <div className="metric">{enPalabras(vel.dmACompra.mediana)}</div>
-              <div className="text-[13px] text-text-disabled">del primer DM a la compra · tiempo típico de {num(vel.dmACompra.n)} ventas</div>
+              <div className="metric">{enPalabras(vel.dmACompra.promedio)}</div>
+              <div className="text-[13px] text-text-disabled">del primer DM a la compra · promedio de {num(vel.dmACompra.n)} ventas</div>
             </div>
             <div className="flex flex-wrap gap-x-8 gap-y-3">
               {tramos.map((t) => (
@@ -415,9 +411,9 @@ export default async function PuntosDeContacto({ searchParams }: { searchParams:
                     <td><span className="flex items-center gap-2"><span className="dot shrink-0" style={{ background: COLOR_ORIGEN[o.origen] }} />{o.origen}</span></td>
                     <td className="num">{num(o.agendas)}</td>
                     <td className="num">{num(o.ventas)}</td>
-                    <td className="num">{enPalabras(o.v.dmAAgenda.mediana)}{o.v.dmAAgenda.n > 0 && <span className="ml-1 text-[12px] text-text-disabled">({o.v.dmAAgenda.n})</span>}</td>
-                    <td className="num">{enPalabras(o.v.agendaALlamada.mediana)}{o.v.agendaALlamada.n > 0 && <span className="ml-1 text-[12px] text-text-disabled">({o.v.agendaALlamada.n})</span>}</td>
-                    <td className="num">{enPalabras(o.v.dmACompra.mediana)}{o.v.dmACompra.n > 0 && <span className="ml-1 text-[12px] text-text-disabled">({o.v.dmACompra.n})</span>}</td>
+                    <td className="num">{enPalabras(o.v.dmAAgenda.promedio)}{o.v.dmAAgenda.n > 0 && <span className="ml-1 text-[12px] text-text-disabled">({o.v.dmAAgenda.n})</span>}</td>
+                    <td className="num">{enPalabras(o.v.agendaALlamada.promedio)}{o.v.agendaALlamada.n > 0 && <span className="ml-1 text-[12px] text-text-disabled">({o.v.agendaALlamada.n})</span>}</td>
+                    <td className="num">{enPalabras(o.v.dmACompra.promedio)}{o.v.dmACompra.n > 0 && <span className="ml-1 text-[12px] text-text-disabled">({o.v.dmACompra.n})</span>}</td>
                   </tr>
                 ))}
               </tbody>

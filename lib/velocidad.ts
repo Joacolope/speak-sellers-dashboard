@@ -8,13 +8,9 @@ const dias = (desde: string | null | undefined, hasta: string | null | undefined
   const d = (Date.parse(hasta) - Date.parse(desde)) / DIA;
   return Number.isFinite(d) && d >= 0 ? d : null;
 };
-export const mediana = (v: number[]): number | null => {
-  if (!v.length) return null;
-  const o = [...v].sort((a, b) => a - b);
-  return o.length % 2 ? o[(o.length - 1) / 2] : (o[o.length / 2 - 1] + o[o.length / 2]) / 2;
-};
+export const promedio = (v: number[]): number | null => (v.length ? v.reduce((a, b) => a + b, 0) / v.length : null);
 
-export interface Tramo { mediana: number | null; n: number }
+export interface Tramo { promedio: number | null; n: number }
 export interface Velocidad {
   /** Del primer DM (alta en ManyChat) a que agenda */
   dmAAgenda: Tramo;
@@ -26,7 +22,7 @@ export interface Velocidad {
 
 const tramo = (v: (number | null)[]): Tramo => {
   const ok = v.filter((x): x is number => x !== null);
-  return { mediana: mediana(ok), n: ok.length };
+  return { promedio: promedio(ok), n: ok.length };
 };
 
 export function velocidad(agendas: Agenda[]): Velocidad {
@@ -59,7 +55,7 @@ export function tramosDeCompra(agendas: Agenda[]): { label: string; n: number }[
   ];
 }
 
-/** "3 días", "2 meses": para mostrar una mediana. */
+/** "3 días", "2 meses": para mostrar un promedio. */
 export function enPalabras(d: number | null): string {
   if (d === null) return '—';
   if (d < 1) return 'el mismo día';
