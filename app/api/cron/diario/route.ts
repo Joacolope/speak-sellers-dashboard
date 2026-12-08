@@ -9,6 +9,7 @@ import { CLIENTE } from '@/lib/cliente';
 import { manychat, syncManychat } from '@/lib/sync/manychat';
 import { vencimientoMeta } from '@/lib/sync/vencimiento';
 import { permisosMeta, syncTiempoRespuesta } from '@/lib/sync/respuesta';
+import { conversacionesGhl } from '@/lib/sync/conversaciones';
 import { controlPlanilla, planillaId } from '@/lib/sync/planilla';
 import { cargarDesdePlanilla } from '@/lib/sync/planilla-carga';
 import { autoCorregirAgendas } from '@/lib/sync/agendas-auto';
@@ -72,6 +73,15 @@ async function manejarGET(req: NextRequest) {
     await correr('Mensajes IG', () => syncTiempoRespuesta(sb, dry, dias));
     if (!dry && !errores.length) refrescarDatos();
     return NextResponse.json({ ok: errores.length === 0, dry, resultados, errores, permisos });
+  }
+  // ?solo=conversaciones&dias=7 cuenta las conversaciones de GoHighLevel por día y canal (solo lee)
+  if (solo === 'conversaciones') {
+    const dias = Math.min(60, Math.max(1, Number(req.nextUrl.searchParams.get('dias')) || 7));
+    try {
+      return NextResponse.json({ ok: true, dias, ...(await conversacionesGhl(dias)) });
+    } catch (e) {
+      return NextResponse.json({ ok: false, error: e instanceof Error ? e.message : String(e) }, { status: 502 });
+    }
   }
   // ?solo=buscar&nombre=...&email=... busca un contacto en ManyChat (solo lee): id, nombre, usuario de IG y etiquetas
   if (solo === 'buscar') {
