@@ -49,7 +49,7 @@ export default function ACobrar({ filas, hoy, editable, demo }: { filas: CuotaPe
                   Pagó {usd(c.pagado)}{c.total && c.total > c.pagado ? ` de ${usd(c.total)}` : ''} · último pago {fechaCorta(c.ultimo_pago)}
                 </div>
               </td>
-              <td>{c.tipo === 'Seña' ? <span className="tag tag-yellow" title="Dejó una seña: falta completar la venta">Completar seña</span> : <span className="tag tag-gray">Cuota</span>}</td>
+              <td>{c.tipo === 'Seña' ? <span className="tag tag-yellow" title="Reservó: falta completar la venta">Completar reserva</span> : <span className="tag tag-gray">Cuota</span>}</td>
               <td className="num warn">{usd(c.monto)}</td>
               <td><Estado c={c} /></td>
               <td className="editable min-w-[190px]">

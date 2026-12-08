@@ -62,7 +62,7 @@ export default async function Metricas({ searchParams }: { searchParams: SearchP
                 <th className="num">% Asistencia</th>
                 <th className="num">No show</th>
                 <th className="num">% No show</th>
-                <th className="num" title="Señas: no cuentan como venta">Señas</th>
+                <th className="num" title="Reservas (seña): no cuentan como venta">Reservas</th>
                 <th className="num">Ventas</th>
                 <th className="num" title="Ventas / agendas">% cierre total</th>
                 <th className="num" title="Ventas / (agendas − no-shows)">% cierre s/ no-show</th>
@@ -122,7 +122,7 @@ export default async function Metricas({ searchParams }: { searchParams: SearchP
         </div>
         <div className="text-[14px] text-text-muted">
           Conversaciones = charlas con ida y vuelta: inbound (orgánicas + pagadas) más outbound que tuvo respuesta. Facturación = lo que se cobró en el mes: front end (ventas cerradas en el mes) + back end (cuotas de ventas anteriores) − reembolsos; lo que falta cobrar no cuenta hasta que entra y se ve en Cobranzas. Cash Collected = Facturación − inversión en ads − software − comisiones de closers − comisiones de plataformas de pago (todo se carga en Costos). <span className="text-text-disabled">*</span> sin software cargado.
-          Venta = compró (las señas no cuentan como venta, pero su plata sí cuenta como cobrada). % cierre total = ventas / agendas; s/ no-show = ventas / (agendas − no-shows); / presentadas = ventas / llamadas presentadas. Semáforo: % Asistencia ≥ {pct(OBJETIVOS.asistencia)} y % cierre ≥ {pct(OBJETIVOS.cierre)}. % Agenda inbound = agendas de gente que escribió / conversaciones inbound; outbound = agendas de mensajes en frío / respuestas outbound (configurable en <code className="mono text-[12px]">ajustes_mensuales</code>).
+          Venta = compró (las reservas no cuentan como venta, pero su plata sí cuenta como cobrada). % cierre total = ventas / agendas; s/ no-show = ventas / (agendas − no-shows); / presentadas = ventas / llamadas presentadas. Semáforo: % Asistencia ≥ {pct(OBJETIVOS.asistencia)} y % cierre ≥ {pct(OBJETIVOS.cierre)}. % Agenda inbound = agendas de gente que escribió / conversaciones inbound; outbound = agendas de mensajes en frío / respuestas outbound (configurable en <code className="mono text-[12px]">ajustes_mensuales</code>).
         </div>
       </Seccion>
     </>

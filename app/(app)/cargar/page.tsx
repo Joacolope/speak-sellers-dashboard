@@ -50,16 +50,16 @@ export default async function Cargar({ searchParams }: { searchParams: { ok?: st
       </div>
 
       <div className="grid gap-5 lg:grid-cols-2">
-        <Bloque titulo="Nueva venta" cuando="Cuando alguien compra o deja una seña en la llamada." boton="Guardar venta" tipo="venta">
+        <Bloque titulo="Nueva venta" cuando="Cuando alguien compra o reserva en la llamada." boton="Guardar venta" tipo="venta">
           <Campo label="Nombre del lead" ancho><input className="input" name="nombre" required placeholder="Ej.: Juan Pérez" /></Campo>
           <Campo label="¿Qué pasó?">
             <select className="input" name="compro" defaultValue="Si">
-              <option value="Si">Compró</option><option value="Reserva">Dejó una seña</option><option value="No">No compró</option>
+              <option value="Si">Compró</option><option value="Reserva">Reservó (seña)</option><option value="No">No compró</option>
             </select>
           </Campo>
           <Campo label="Forma de pago">
             <select className="input" name="metodo_pago" defaultValue="PIF">
-              <option value="PIF">Pago completo</option><option value="Cuotas">En cuotas</option><option value="Reserva">Seña</option>
+              <option value="PIF">Pago completo</option><option value="Cuotas">En cuotas</option><option value="Reserva">Reserva</option>
             </select>
           </Campo>
           <Campo label="Cobrado hoy (USD)" ayuda="Lo que entró en este pago."><input className="input" name="cash_collected" type="number" step="0.01" inputMode="decimal" placeholder="0" /></Campo>

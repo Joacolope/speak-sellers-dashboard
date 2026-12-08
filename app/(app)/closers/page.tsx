@@ -97,7 +97,7 @@ export default async function Closers({ searchParams }: { searchParams: SearchPa
         <Dato valor={num(resumen.agendas)} label="Agendas" sub={resumen.pendientes ? `${num(resumen.pendientes)} por venir` : undefined} />
         <Dato valor={num(resumen.asistencias)} label="Llamadas presentadas" sub={`${num(resumen.no_show)} no show · ${num(resumen.canceladas)} canceladas`} />
         <Dato valor={pct(resumen.pct_show)} clase={claseSemaforo(resumen.pct_show, OBJETIVOS.asistencia)} label="% Show" sub={`Objetivo ${pct(OBJETIVOS.asistencia)}`} />
-        <Dato valor={num(resumen.cierres)} label="Ventas" sub={resumen.senas ? `+ ${num(resumen.senas)} ${resumen.senas === 1 ? 'seña (no cuenta como venta)' : 'señas (no cuentan como venta)'}` : 'Las señas no cuentan'} />
+        <Dato valor={num(resumen.cierres)} label="Ventas" sub={resumen.senas ? `+ ${num(resumen.senas)} ${resumen.senas === 1 ? 'reserva (no cuenta como venta)' : 'reservas (no cuentan como venta)'}` : 'Las reservas no cuentan'} />
         <Dato valor={pct(resumen.pct_cierre_sin_noshow)} clase={claseSemaforo(resumen.pct_cierre_sin_noshow, OBJETIVOS.cierre)} label="% Cierre s/ no-show" sub="Ventas / (agendas − no-shows)" />
         <Dato valor={pct(resumen.pct_cierre)} clase={claseSemaforo(resumen.pct_cierre, OBJETIVOS.cierre)} label="% Cierre / presentadas" sub={`Ventas / presentadas · objetivo ${pct(OBJETIVOS.cierre)}`} />
         <Dato valor={usd(resumen.revenue)} clase="ok" label="Facturación" sub="Lo que se cobró en el período" />
@@ -120,7 +120,7 @@ export default async function Closers({ searchParams }: { searchParams: SearchPa
                   <th className="num">Canceladas</th>
                   <th className="num">% Show</th>
                   <th className="num">Ventas</th>
-                  <th className="num" title="Reservas: dejaron seña pero no cuentan como venta">Señas</th>
+                  <th className="num" title="Reservas (seña): no cuentan como venta">Reservas</th>
                   <th className="num" title="Ventas / (agendas − no-shows)">% Cierre s/ no-show</th>
                   <th className="num" title="Ventas / presentadas">% Cierre / presentadas</th>
                   <th className="num" title="Lo que se cobró en el período: front end + back end">Facturación</th>
