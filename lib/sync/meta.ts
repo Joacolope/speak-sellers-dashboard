@@ -62,9 +62,9 @@ export function campana(nombre: string): 'follow_me' | 'webinar' | null {
 }
 
 /** Todas las páginas de un pedido a la Graph API (sigue paging.next). */
-async function todas<T>(path: string, params: Record<string, string>): Promise<T[]> {
+async function todas<T>(path: string, params: Record<string, string>, version?: string): Promise<T[]> {
   const out: T[] = [];
-  let r = await graph<{ data: T[]; paging?: { next?: string } }>(path, { ...params, limit: '500' });
+  let r = await graph<{ data: T[]; paging?: { next?: string } }>(path, { ...params, limit: '500' }, version);
   out.push(...(r.data ?? []));
   for (let i = 0; r.paging?.next && i < 20; i++) {
     const res = await fetch(r.paging.next, { cache: 'no-store' });
@@ -73,6 +73,22 @@ async function todas<T>(path: string, params: Record<string, string>): Promise<T
     out.push(...(r.data ?? []));
   }
   return out;
+}
+
+/** Meta informa los seguidores que trajo cada anuncio en un campo aparte (no viene en "actions") y solo desde esta versión. */
+const VERSION_SEGUIDORES = 'v23.0';
+const CAMPO_SEGUIDORES = 'instagram_profile_follow';
+
+/** Seguidores de Instagram por campaña y día ("nombre|fecha" → cantidad). Si Meta no acepta el campo, devuelve vacío. */
+async function seguidoresPorDia(cuenta: string, desde: string, hasta: string): Promise<Map<string, number>> {
+  try {
+    const filas = await todas<{ campaign_name: string; date_start: string } & Record<string, string>>(`${cuenta}/insights`, {
+      level: 'campaign', time_increment: '1', time_range: JSON.stringify({ since: desde, until: hasta }), fields: `campaign_name,${CAMPO_SEGUIDORES}`,
+    }, VERSION_SEGUIDORES);
+    return new Map(filas.filter((f) => f[CAMPO_SEGUIDORES] != null).map((f) => [`${f.campaign_name}|${f.date_start}`, Number(f[CAMPO_SEGUIDORES]) || 0]));
+  } catch {
+    return new Map();
+  }
 }
 
 const suma = (a: number | null, b: number | null) => (a === null && b === null ? null : (a ?? 0) + (b ?? 0));
@@ -99,6 +115,7 @@ export async function syncMetaAds(sb: SupabaseClient, dry = false): Promise<stri
     time_range: JSON.stringify({ since: desde, until: ayer }),
     fields: 'campaign_name,spend,impressions,reach,frequency,cpm,ctr,actions',
   });
+  const segDia = await seguidoresPorDia(cuenta, desde, ayer);
 
   type Fila = {
     fecha: string; campana: 'follow_me' | 'webinar'; inversion: number; impresiones: number; alcance: number; clics: number;
@@ -121,7 +138,7 @@ export async function syncMetaAds(sb: SupabaseClient, dry = false): Promise<stri
       alcance: Number(ins.reach) || 0,
       clics: (Number(ins.ctr) || 0) / 100 * imp,
       visitas_perfil: accion(ins, ['onsite_conversion.ig_profile_visit', 'link_click']),
-      seguidores: seguidoresDe(ins),
+      seguidores: segDia.get(`${ins.campaign_name}|${ins.date_start}`) ?? seguidoresDe(ins),
       // Webinar no busca conversaciones: mide registros
       conversaciones: c === 'webinar' ? null : accion(ins, ['onsite_conversion.messaging_conversation_started_7d', 'onsite_conversion.total_messaging_connection']),
       comentarios: c === 'follow_me' ? accion(ins, ['comment']) : null,
@@ -213,7 +230,15 @@ export async function syncMetaCampanas(sb: SupabaseClient, dry = false): Promise
     const r = await graph<{ data: InsightCampana[] }>(`${cuenta}/insights`, { level: 'campaign', date_preset: preset, fields: 'campaign_id,spend,actions', limit: '500' });
     return new Map((r.data ?? []).map((i) => [i.campaign_id, i]));
   };
-  const [sem, mes] = await Promise.all([insights('last_7d'), insights('this_month')]);
+  const seguidores = async (preset: string) => {
+    try {
+      const r = await graph<{ data: ({ campaign_id: string } & Record<string, string>)[] }>(`${cuenta}/insights`, { level: 'campaign', date_preset: preset, fields: `campaign_id,${CAMPO_SEGUIDORES}`, limit: '500' }, VERSION_SEGUIDORES);
+      return new Map((r.data ?? []).filter((i) => i[CAMPO_SEGUIDORES] != null).map((i) => [i.campaign_id, Number(i[CAMPO_SEGUIDORES]) || 0]));
+    } catch {
+      return new Map<string, number>();
+    }
+  };
+  const [sem, mes, segSem, segMes] = await Promise.all([insights('last_7d'), insights('this_month'), seguidores('last_7d'), seguidores('this_month')]);
   const suma = (i: InsightCampana | undefined, tipos: string[]) => {
     const a = i?.actions?.find((x) => tipos.includes(x.action_type));
     return a ? Number(a.value) : i ? 0 : null;
@@ -236,9 +261,9 @@ export async function syncMetaCampanas(sb: SupabaseClient, dry = false): Promise
       inicio: c.start_time ?? null,
       fin: c.stop_time ?? null,
       inversion_7d: s7 ? Number(s7.spend) : 0,
-      resultados_7d: suma(s7, res.acciones),
+      resultados_7d: (tipo === 'follow_me' ? segSem.get(c.id) : undefined) ?? suma(s7, res.acciones),
       inversion_mes: sm ? Number(sm.spend) : 0,
-      resultados_mes: suma(sm, res.acciones),
+      resultados_mes: (tipo === 'follow_me' ? segMes.get(c.id) : undefined) ?? suma(sm, res.acciones),
       resultado: res.nombre,
       source: 'meta',
       updated_at: new Date().toISOString(),

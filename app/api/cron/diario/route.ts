@@ -59,6 +59,12 @@ async function manejarGET(req: NextRequest) {
   }
   // ?solo=metaacciones → qué acciones informa Meta por campaña (solo lee; sirve para ubicar la de seguidores)
   if (solo === 'metaacciones') return NextResponse.json(await accionesMeta().catch((e) => ({ error: (e as Error).message })));
+  // ?solo=meta[&dry=1] trae solo los anuncios de Meta (gasto, conversaciones, seguidores) y la foto de las campañas
+  if (solo === 'meta') {
+    await correr('Meta Ads', () => syncMetaAds(sb, dry));
+    await correr('Campañas', () => syncMetaCampanas(sb, dry));
+    return NextResponse.json({ ok: errores.length === 0, dry, resultados, errores });
+  }
   if (solo === 'agendas') {
     await correr('Agendas', async () => (await autoCorregirAgendas(sb, dry)).cambios.join('; ') || 'nada que corregir');
     return NextResponse.json({ ok: errores.length === 0, dry, resultados, errores });
