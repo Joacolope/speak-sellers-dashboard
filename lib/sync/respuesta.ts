@@ -81,7 +81,7 @@ export function calcularRespuesta(conversaciones: Conversacion[], igUser: string
 }
 
 /** Permisos que tiene hoy el token de Meta (para saber qué falta conectar). */
-export async function permisosMeta(): Promise<{ concedidos: string[]; faltan: string[] }> {
+export async function permisosMeta(): Promise<{ concedidos: string[]; faltan: string[]; token_info: Record<string, unknown> | null }> {
   const token = process.env.META_TOKEN;
   if (!token) throw new Error('Falta META_TOKEN');
   const r = await graph<{ data: { permission: string; status: string }[] }>('me/permissions', {}, token);
