@@ -6,7 +6,7 @@ import { LOCALE } from '@/lib/cliente';
 
 /** Formatos por nombre: se pueden pasar desde un componente del servidor (una función no). */
 export type FormatoSpark = 'usd' | 'num' | 'pct' | 'min';
-const FORMATOS: Record<FormatoSpark, (v: number) => string> = {
+export const FORMATOS: Record<FormatoSpark, (v: number) => string> = {
   usd: (v) => usd(v),
   num: (v) => num(v),
   pct: (v) => pct(v),
@@ -35,6 +35,10 @@ export interface SparklineProps {
   badge?: { texto: string; bueno: boolean } | null;
   interactive?: boolean;
   formatValue?: (v: number) => string;
+  /** Avisa qué punto está marcado (null al salir): para que la tarjeta muestre ese valor en grande */
+  onActive?: (i: number | null) => void;
+  /** No mostrar la lectura al costado (la muestra quien usa onActive); deja visible la etiqueta de variación */
+  sinLectura?: boolean;
   /** Alternativa serializable a formatValue */
   formato?: FormatoSpark;
   className?: string;
@@ -71,12 +75,13 @@ function caminoMonotone(pts: { x: number; y: number }[]): string {
 
 export default function Sparkline({
   data, labels, label, variant = 'line', color = 'currentColor', height = 32, strokeWidth = 1.5,
-  showDelta = false, invertDelta = false, badge, interactive = false, formatValue: fmtProp, formato, className = '',
+  showDelta = false, invertDelta = false, badge, interactive = false, formatValue: fmtProp, formato, className = '', onActive, sinLectura = false,
 }: SparklineProps) {
   const formatValue = fmtProp ?? (formato ? FORMATOS[formato] : fmtDefecto);
   const id = useId().replace(/:/g, '');
   const caja = useRef<HTMLDivElement>(null);
-  const [activo, setActivo] = useState<number | null>(null);
+  const [activo, setActivoInterno] = useState<number | null>(null);
+  const setActivo = (i: number | null) => { setActivoInterno(i); onActive?.(i); };
   const W = 100; // el SVG se estira al ancho del contenedor; el trazo no se deforma (non-scaling-stroke)
   const PAD = 3;
 
@@ -137,7 +142,7 @@ export default function Sparkline({
     else if (e.key === 'Escape') setActivo(null);
   };
 
-  const lectura = interactive && punto ? (
+  const lectura = interactive && !sinLectura && punto ? (
     <div className="shrink-0 text-right leading-tight">
       <div className="font-mono text-[13px] font-medium tabular-nums text-text">{formatValue(punto.v)}</div>
       {labels?.[punto.i] && <div className="text-[11px] text-text-disabled">{labels[punto.i]}</div>}
@@ -196,7 +201,7 @@ export default function Sparkline({
         )}
       </div>
       {lectura}
-      {etiqueta && !interactive && (
+      {etiqueta && (!interactive || sinLectura) && (
         <span
           aria-hidden
           className="shrink-0 rounded-md px-2 py-0.5 font-mono text-[12px] tabular-nums"

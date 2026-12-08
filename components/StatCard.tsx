@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import Sparkline, { type FormatoSpark } from './Sparkline';
+import type { FormatoSpark } from './Sparkline';
+import MetricaConSerie from './MetricaConSerie';
 
 interface Props {
   /** Contra qué se compara (\"mes anterior\", \"1–29 sep\", \"día anterior\") */
@@ -30,10 +31,9 @@ export default function StatCard({ label, valor, variacion, icono, nota, inverti
         <span className="card-title !text-[14px] text-text-muted">{label}</span>
         <span className={`icon-badge icon-${color} !h-8 !w-8`} aria-hidden>{icono}</span>
       </div>
-      <div className="metric">{valor}</div>
       {conSerie ? (
-        <Sparkline data={serie.data} labels={serie.labels} label={`${label}, evolución del período`} variant="area" color={TINTA[color]} height={40} badge={badge} formato={serie.formato} />
-      ) : null}
+        <MetricaConSerie valor={valor} label={label} color={TINTA[color]} badge={badge} serie={serie} />
+      ) : <div className="metric">{valor}</div>}
       {nota ? (
         <div className="text-[13px] text-text-disabled">{nota}</div>
       ) : variacion === null ? (
