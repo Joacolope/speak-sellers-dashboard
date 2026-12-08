@@ -326,7 +326,30 @@ export interface NivelFunnel {
   nota?: string;
 }
 
+/** Embudo del último webinar con datos (no depende del período elegido, sí del closer). */
+function funnelWebinar(b: RawBundle, f: Filtros): NivelFunnel[] {
+  // Webinar: siempre el último webinar con datos, sin importar el período elegido.
+  // Registrados → Calificados → Asistentes → Agendas → Presentadas → Ventas
+  const w = ultimoWebinar(b);
+  const agW = w ? agendasDeWebinar(b, f, w) : [];
+  const porCloserW = (fn: (a: Agenda) => boolean | number): Partial<Record<Closer, number>> => {
+    const out: Partial<Record<Closer, number>> = {};
+    for (const c of CLOSERS) out[c] = agW.filter((a) => a.closer === c).reduce((acc, a) => { const r = fn(a); return acc + (typeof r === 'number' ? r : r ? 1 : 0); }, 0);
+    return out;
+  };
+  return [
+    { nombre: 'Registrados', valor: w?.registrados ?? null },
+    { nombre: 'Calificados', valor: w?.registrados_calificados ?? null },
+    { nombre: 'Asistentes', valor: w?.asistentes ?? null },
+    { nombre: 'Agendas', valor: agW.length, porCloser: porCloserW(() => true) },
+    { nombre: 'Llamadas presentadas', valor: agW.filter((a) => a.asistio === 'Asistió').length, porCloser: porCloserW((a) => a.asistio === 'Asistió') },
+    { nombre: 'Ventas', valor: agW.filter(esVenta).length, porCloser: porCloserW(esVenta) },
+    { nombre: 'Cobrado USD', valor: agW.filter(esPago).reduce((acc, a) => acc + (a.cash_collected ?? 0), 0), esUsd: true, porCloser: porCloserW((a) => (esPago(a) ? a.cash_collected ?? 0 : 0)) },
+  ];
+}
+
 export function funnelMes(b: RawBundle, f: Filtros, funnel?: Funnel): NivelFunnel[] {
+  if (funnel === 'Webinar') return funnelWebinar(b, f);
   const m = metricasMes(b, f);
   const ag = agendasDelMes(b, f).filter((a) => !funnel || funnelDeLead(a.lead?.funnel, a.lead?.fuente) === funnel);
   const porCloser = (fn: (a: Agenda) => boolean | number): Partial<Record<Closer, number>> => {
@@ -346,21 +369,6 @@ export function funnelMes(b: RawBundle, f: Filtros, funnel?: Funnel): NivelFunne
   const nivelesFinales: NivelFunnel[] = [
     { nombre: 'Agendas', valor: ag.length, porCloser: porCloser(() => true) },
   ];
-
-  // Webinar: Registrados → Calificados → Asistentes → Agendas → Presentadas → Ventas
-  if (funnel === 'Webinar') {
-    const webs = b.webinars.filter((w) => enPeriodo(f, w.fecha));
-    const sumW = (k: 'registrados' | 'registrados_calificados' | 'asistentes') => (webs.some((w) => w[k] !== null && w[k] !== undefined) ? webs.reduce((acc, w) => acc + (w[k] ?? 0), 0) : null);
-    return [
-      { nombre: 'Registrados', valor: sumW('registrados') },
-      { nombre: 'Calificados', valor: sumW('registrados_calificados') },
-      { nombre: 'Asistentes', valor: sumW('asistentes') },
-      ...nivelesFinales,
-      { nombre: 'Llamadas presentadas', valor: ag.filter((a) => a.asistio === 'Asistió').length, porCloser: porCloser((a) => a.asistio === 'Asistió') },
-      { nombre: 'Ventas', valor: ventas.length, porCloser: porCloser(esVenta) },
-      { nombre: 'Cobrado USD', valor: usdVentas, esUsd: true, porCloser: porCloser((a) => (esPago(a) ? a.cash_collected ?? 0 : 0)) },
-    ];
-  }
 
   // Orgánico / YouTube: Conversaciones → Agendas → Llamadas → Cierres. General: arranca en Agendas.
   const setter = b.setter.filter((x) => enPeriodo(f, x.fecha));
@@ -384,11 +392,46 @@ export function funnelMes(b: RawBundle, f: Filtros, funnel?: Funnel): NivelFunne
   ];
 }
 
+/** Último webinar ya hecho que tenga cargado algún dato (registrados, calificados o asistentes). */
+export function ultimoWebinar(b: RawBundle): RawBundle['webinars'][number] | null {
+  const hoy = hoyAR();
+  const conDatos = b.webinars.filter((w) => w.fecha <= hoy && (w.registrados != null || w.registrados_calificados != null || w.asistentes != null));
+  return conDatos.sort((x, y) => y.fecha.localeCompare(x.fecha))[0] ?? null;
+}
+
+/** Días antes del vivo desde los que una agenda ya cuenta para ese webinar (hay quien agenda antes). */
+const DIAS_PREVIOS_WEBINAR = 7;
+
+/** Agendas de leads del funnel Webinar que corresponden a ese webinar: desde 7 días antes del vivo hasta 7 días antes del siguiente. */
+export function agendasDeWebinar(b: RawBundle, f: Filtros, w: RawBundle['webinars'][number]): Agenda[] {
+  const desde = sumarDiasISO(w.fecha, -DIAS_PREVIOS_WEBINAR);
+  const siguiente = b.webinars.filter((x) => x.fecha > w.fecha).sort((x, y) => x.fecha.localeCompare(y.fecha))[0];
+  const hasta = siguiente ? sumarDiasISO(siguiente.fecha, -DIAS_PREVIOS_WEBINAR) : null;
+  return b.agendas.filter((a) => {
+    if (esRecompra(a)) return false;
+    if (funnelDeLead(a.lead?.funnel, a.lead?.fuente) !== 'Webinar') return false;
+    const d = a.fecha_llamada.slice(0, 10);
+    if (d < desde || (hasta && d >= hasta)) return false;
+    if (f.closer !== 'todos' && a.closer !== f.closer) return false;
+    return true;
+  });
+}
+
+function sumarDiasISO(fecha: string, dias: number): string {
+  return new Date(Date.parse(`${fecha}T12:00:00Z`) + dias * 86400000).toISOString().slice(0, 10);
+}
+
 /** Un embudo por cada funnel de origen, más el general. */
-export function embudosPorFuente(b: RawBundle, f: Filtros): { clave: string; nombre: string; niveles: NivelFunnel[] }[] {
+export function embudosPorFuente(b: RawBundle, f: Filtros): { clave: string; nombre: string; niveles: NivelFunnel[]; detalle?: string }[] {
+  const w = ultimoWebinar(b);
   return [
     { clave: 'general', nombre: 'General', niveles: funnelMes(b, f) },
-    ...FUNNELS.map((fu) => ({ clave: fu, nombre: fu, niveles: funnelMes(b, f, fu) })),
+    ...FUNNELS.map((fu) => ({
+      clave: fu,
+      nombre: fu,
+      niveles: funnelMes(b, f, fu),
+      ...(fu === 'Webinar' && w ? { detalle: `${w.nombre ?? 'Webinar'} (${w.fecha.slice(8, 10)}/${w.fecha.slice(5, 7)}) · siempre el último webinar con datos, sin importar el período elegido` } : {}),
+    })),
   ];
 }
 

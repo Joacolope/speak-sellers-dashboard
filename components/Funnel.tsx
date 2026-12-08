@@ -85,7 +85,7 @@ export default function Funnel({ niveles, sinAviso = false, color = 'var(--blue)
 const COLOR_EMBUDO: Record<string, string> = { general: 'var(--blue)', 'Orgánico': 'var(--ig)', Webinar: 'var(--blue)', YouTube: 'var(--yt)', WhatsApp: 'var(--wa)' };
 
 /** Embudo con botones para cambiar de fuente: General, Orgánico, Webinar, YouTube. */
-export function EmbudoPorFuente({ embudos }: { embudos: { clave: string; nombre: string; niveles: NivelFunnel[] }[] }) {
+export function EmbudoPorFuente({ embudos }: { embudos: { clave: string; nombre: string; niveles: NivelFunnel[]; detalle?: string }[] }) {
   const [activa, setActiva] = useState(embudos[0]?.clave ?? 'general');
   const actual = embudos.find((e) => e.clave === activa) ?? embudos[0];
   const sinDatos = actual.niveles.every((n) => !n.valor);
@@ -112,6 +112,7 @@ export function EmbudoPorFuente({ embudos }: { embudos: { clave: string; nombre:
           );
         })}
       </div>
+      {actual.detalle && <div className="-mt-1 text-[13px] text-text-muted">{actual.detalle}</div>}
       {sinDatos ? (
         <div className="rounded-xl bg-[var(--surface-2)] p-6 text-center text-[14px] text-text-muted">
           Sin agendas de {actual.nombre} este período. Los leads se clasifican por funnel al cargarlos o desde el agente diario.
