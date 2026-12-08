@@ -138,7 +138,7 @@ export default async function Organico({ searchParams }: { searchParams: SearchP
       </Seccion>
 
       <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
-        <Seccion eyebrow="Diario" titulo="Historias y reels">
+        <Seccion eyebrow="Diario" titulo="Historias y reels" info={<>Solo cuenta Instagram orgánico. Las piezas promocionadas (📣) quedan fuera de los rankings{promocionadas ? `: en este período son ${num(promocionadas)}` : ''}.</>}>
           {filas.length ? (
             <div className="card overflow-x-auto !p-0">
               <table className="table">
@@ -188,9 +188,6 @@ export default async function Organico({ searchParams }: { searchParams: SearchP
               </table>
             </div>
           ) : <Vacio texto="Sin datos orgánicos este mes." />}
-          <div className="text-[14px] text-text-muted">
-            Solo Instagram orgánico. {promocionadas ? `${num(promocionadas)} pieza(s) promocionada(s) excluidas de los rankings (📣).` : 'Las piezas promocionadas se excluyen de los rankings.'}
-          </div>
         </Seccion>
 
         <Seccion eyebrow="Top performers del mes">

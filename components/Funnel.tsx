@@ -86,9 +86,9 @@ export function EmbudoPorFuente({ embudos }: { embudos: { clave: string; nombre:
   const faltaDato = actual.niveles.some((n) => n.valor === null);
   const aclaraciones = [
     actual.info,
-    actual.clave === 'Webinar' && faltaDato ? 'Registrados, calificados y asistentes de cada webinar se cargan en "Cargar" (o dictándoselos a Claude).' : null,
-    actual.clave === 'YouTube' ? 'YouTube todavía no tiene fuente de conversaciones: el embudo arranca en las agendas de leads que vinieron de YouTube.' : null,
-    actual.clave === 'Orgánico' && faltaDato ? 'Conversaciones sin dato para esta fuente: se cargan desde el setter, Instagram o Meta.' : null,
+    actual.clave === 'Webinar' && faltaDato ? 'Registrados, calificados y asistentes se cargan en Cargar → Webinar.' : null,
+    actual.clave === 'YouTube' ? 'YouTube todavía no tiene un conteo de conversaciones, así que el embudo arranca en las agendas de leads que vinieron de YouTube.' : null,
+    actual.clave === 'Orgánico' && faltaDato ? 'Faltan las conversaciones de esta fuente: salen del reporte del setter o de Meta.' : null,
   ].filter((t): t is string => !!t);
   return (
     <div className="flex flex-col gap-4" data-fuente={actual.clave}>

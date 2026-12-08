@@ -3,6 +3,11 @@ import type { Source } from '@/lib/types';
 import { pct } from '@/lib/format';
 import Info from './Info';
 
+/** Renglón de una aclaración: término en tinta fuerte y su explicación. Sin término, un renglón suelto. */
+export function Def({ t, children }: { t?: string; children: ReactNode }) {
+  return <span className="mt-2 block first:mt-0">{t && <span className="font-medium text-text">{t}: </span>}{children}</span>;
+}
+
 export function Eyebrow({ children }: { children: ReactNode }) {
   return <div className="eyebrow">{children}</div>;
 }

@@ -1,7 +1,7 @@
 import { OBJETIVOS } from '@/lib/cliente';
 import { Suspense } from 'react';
 import Filtros from '@/components/Filtros';
-import { DemoBanner, Seccion, Semaforo } from '@/components/ui';
+import { Def, DemoBanner, Seccion, Semaforo } from '@/components/ui';
 import { getBundle } from '@/lib/data';
 import { leerFiltros, type SearchParams } from '@/lib/filtros';
 import { agendasDelMes, mesesDisponibles, metricasMes } from '@/lib/metrics';
@@ -36,7 +36,7 @@ export default async function Metricas({ searchParams }: { searchParams: SearchP
         </Suspense>
       </div>
 
-      <Seccion eyebrow="Métricas Ventas" titulo="Setter · Closer · Conversión">
+      <Seccion eyebrow="Métricas Ventas" titulo="Setter · Closer · Conversión" info={<><Def t="Conversaciones">charlas con ida y vuelta. Incluye a quienes escribieron (orgánicas y pagadas) y los mensajes en frío que tuvieron respuesta.</Def><Def t="Facturación">lo cobrado en el mes. Son las ventas nuevas (front end) más las cuotas de ventas anteriores (back end), menos los reembolsos. Lo que falta cobrar no cuenta hasta que entra; se ve en Cobranzas.</Def><Def t="Cash Collected">lo que queda de la facturación después de restar anuncios, software y comisiones de closers, setters y plataformas de pago. Esos gastos se cargan en Costos. Un asterisco (*) marca los meses sin software cargado.</Def><Def t="Venta">cuando el lead compró. Una reserva no cuenta como venta, pero su plata sí cuenta como cobrada.</Def><Def t="% cierre total">ventas dividido agendas.</Def><Def t="% cierre s/ no-show">ventas dividido agendas, sin contar los no-show.</Def><Def t="% cierre / presentadas">ventas dividido llamadas presentadas.</Def><Def t="Colores">verde cuando la asistencia llega a {pct(OBJETIVOS.asistencia)} y el cierre a {pct(OBJETIVOS.cierre)}.</Def><Def t="% Agenda inbound">agendas de gente que escribió, dividido las conversaciones de gente que escribió.</Def><Def t="% Agenda outbound">agendas que salieron de mensajes en frío, dividido las respuestas a esos mensajes.</Def></>}>
         <div className="card overflow-x-auto !p-0">
           <table className="table">
             <thead>
@@ -55,7 +55,7 @@ export default async function Metricas({ searchParams }: { searchParams: SearchP
                 <th className="num" title="Inbound + outbound con ida y vuelta">Conversaciones</th>
                 <th className="num">Seguimientos</th>
                 <th className="num">Links</th>
-                <th className="num" title="Mediana del tiempo de respuesta en DMs de Instagram (promedio de los días del mes)">Tiempo resp.</th>
+                <th className="num" title="Tiempo típico de respuesta en los DMs de Instagram">Tiempo resp.</th>
                 <th className="num">Agendas totales</th>
                 {FUNNELS.map((fu) => <th key={fu} className="num">Agendas {fu.toLowerCase()}</th>)}
                 <th className="num">Llamadas presentadas</th>
@@ -119,10 +119,6 @@ export default async function Metricas({ searchParams }: { searchParams: SearchP
               ))}
             </tbody>
           </table>
-        </div>
-        <div className="text-[14px] text-text-muted">
-          Conversaciones = charlas con ida y vuelta: inbound (orgánicas + pagadas) más outbound que tuvo respuesta. Facturación = lo que se cobró en el mes: front end (ventas cerradas en el mes) + back end (cuotas de ventas anteriores) − reembolsos; lo que falta cobrar no cuenta hasta que entra y se ve en Cobranzas. Cash Collected = Facturación − inversión en ads − software − comisiones de closers − comisiones de plataformas de pago (todo se carga en Costos). <span className="text-text-disabled">*</span> sin software cargado.
-          Venta = compró (las reservas no cuentan como venta, pero su plata sí cuenta como cobrada). % cierre total = ventas / agendas; s/ no-show = ventas / (agendas − no-shows); / presentadas = ventas / llamadas presentadas. Semáforo: % Asistencia ≥ {pct(OBJETIVOS.asistencia)} y % cierre ≥ {pct(OBJETIVOS.cierre)}. % Agenda inbound = agendas de gente que escribió / conversaciones inbound; outbound = agendas de mensajes en frío / respuestas outbound (configurable en <code className="mono text-[12px]">ajustes_mensuales</code>).
         </div>
       </Seccion>
     </>

@@ -1,6 +1,6 @@
 import { Suspense, type ReactNode } from 'react';
 import Filtros from '@/components/Filtros';
-import { DemoBanner, Seccion, SourceDot, Tag, Vacio } from '@/components/ui';
+import { Def, DemoBanner, Seccion, SourceDot, Tag, Vacio } from '@/components/ui';
 import { getBundle } from '@/lib/data';
 import { getSesion, puede } from '@/lib/auth';
 import { cruzarAngulos, rankingAngulos } from '@/lib/angulos';
@@ -150,7 +150,7 @@ export default async function Anuncios({ searchParams }: { searchParams: SearchP
         )}
       </Seccion>
 
-      <Seccion eyebrow="Follow Me Ads · funnel orgánico" titulo="Cuánto cuesta cada resultado" info={<>Cómo leerlo: Follow Me Ads busca seguidores y conversaciones baratas, no ventas directas (es un funnel lento: el seguidor de hoy agenda en semanas). Si el costo por seguidor o por conversación sube varias semanas seguidas, el público se está quemando: rotar creativos. CPM del mes: {u2(t.cpm)}.</>}>
+      <Seccion eyebrow="Follow Me Ads · funnel orgánico" titulo="Cuánto cuesta cada resultado" info={<><Def>Follow Me Ads busca seguidores y conversaciones baratas, no ventas directas. Es un embudo lento: quien empieza a seguir hoy agenda dentro de unas semanas.</Def><Def t="Costo por seguidor">inversión dividido los seguimientos de Instagram que informa Meta para los anuncios.</Def><Def t="Cuándo preocuparse">si el costo por seguidor o por conversación sube varias semanas seguidas, el público se está agotando y conviene cambiar los creativos.</Def><Def t="CPM del mes">{u2(t.cpm)}.</Def></>}>
         <div className="grid grid-cols-2 gap-5 md:grid-cols-3 lg:grid-cols-5">
           <Dato valor={usd(t.inv, 2)} label="Inversión" sub={<Delta actual={t.inv} antes={tp.inv} mes={mp} neutro />} />
           <Dato valor={u2(t.cSeg)} label="Costo por seguidor" ayuda="Inversión / seguidores que trajeron los anuncios" sub={<>{num(t.seg)} seguidores · <Delta actual={t.cSeg} antes={tp.cSeg} mes={mp} menosEsMejor /></>} />
@@ -160,7 +160,7 @@ export default async function Anuncios({ searchParams }: { searchParams: SearchP
         </div>
       </Seccion>
 
-      <Seccion eyebrow={`Webinars · ${webinars.length === 1 ? webinars[0].nombre : `${webinars.length} webinars en el mes`}`} info={<>Cómo leerlo: el webinar se mide por registros, no por conversaciones. Lo clave es el costo por registro calificado (calidad del público) y el costo por venta (si el webinar paga). Registrados, calificados y asistentes se cargan en &quot;Cargar → Webinar&quot;. Si no hay registrados cargados se usan los registros de Meta. Agendas y ventas: leads del funnel Webinar con llamada desde el vivo hasta el webinar siguiente.</>}>
+      <Seccion eyebrow={`Webinars · ${webinars.length === 1 ? webinars[0].nombre : `${webinars.length} webinars en el mes`}`} info={<><Def>El webinar se mide por registros, no por conversaciones.</Def><Def t="Qué mirar">el costo por registro calificado (calidad del público) y el costo por venta (si el webinar se paga solo).</Def><Def t="Registrados, calificados y asistentes">se cargan en Cargar → Webinar. Si faltan los registrados, se usan los registros de Meta.</Def><Def t="Agendas y ventas">leads del funnel Webinar con llamada desde el vivo hasta el webinar siguiente.</Def></>}>
         {prox && (
           <div className="card flex flex-col gap-4">
             <div className="text-[14px] text-text-muted">Próximo webinar · <span className="text-text">{prox.nombre}</span> · {fechaCorta(prox.fecha)}</div>

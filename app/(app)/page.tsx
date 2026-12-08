@@ -8,7 +8,7 @@ import {
   AdsVsCash, AgendasPorDia, AgendasVentasMes, AnilloRentabilidad, BarrasMes, InversionMes,
   TendenciaMes, VentasPorPais,
 } from '@/components/Charts';
-import { Bloque, ChartCard, DemoBanner, Semaforo, Vacio } from '@/components/ui';
+import { Def, Bloque, ChartCard, DemoBanner, Semaforo, Vacio } from '@/components/ui';
 import { getBundle } from '@/lib/data';
 import { etiquetaComparacion, etiquetaPeriodo, leerFiltros, queryDe, type SearchParams } from '@/lib/filtros';
 import {
@@ -195,7 +195,7 @@ export default async function Inicio({ searchParams }: { searchParams: SearchPar
       </section>
 
       {/* UTM: de qué link vienen las agendas */}
-      <ChartCard titulo="Cómo agendaron" sub={`${periodo} · por setting o por el link en bio, y cuánto vende cada uno`} icono={Iconos.tendencia} color="blue" info="Sin UTM = Setting: agendó con el calendario que le pasó el setter por Instagram. Con UTM de Instagram = agendó solo, por el link en bio.">
+      <ChartCard titulo="Cómo agendaron" sub={`${periodo} · por setting o por el link en bio, y cuánto vende cada uno`} icono={Iconos.tendencia} color="blue" info={<><Def t="Setting">agendó con el calendario que le pasó el setter por Instagram. Ese link no lleva UTM.</Def><Def t="Link en bio">agendó por su cuenta desde el link del perfil. Ese link lleva UTM de Instagram.</Def></>}>
         <TablaUtm datos={utms} limite={8} />
       </ChartCard>
       </Bloque>

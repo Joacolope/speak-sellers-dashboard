@@ -1,8 +1,9 @@
+import Info from '@/components/Info';
 import { Suspense } from 'react';
 import Filtros from '@/components/Filtros';
 import StatCard, { Iconos } from '@/components/StatCard';
 import { AnilloRentabilidad, BarrasCategoria, CostosMes } from '@/components/Charts';
-import { ChartCard, DemoBanner, SourceDot, Vacio } from '@/components/ui';
+import { Def, ChartCard, DemoBanner, SourceDot, Vacio } from '@/components/ui';
 import { getBundle } from '@/lib/data';
 import { leerFiltros, type SearchParams } from '@/lib/filtros';
 import { cobranzasDelMes, mesesDisponibles, metricasConAnterior, serieMeses } from '@/lib/metrics';
@@ -46,10 +47,7 @@ export default async function Costos({ searchParams }: { searchParams: SearchPar
       <div className="flex flex-col gap-5">
         <div>
           <div className="eyebrow">Costos</div>
-          <h1 className="h1 mt-2">Software y costos fijos</h1>
-          <p className="mt-2 max-w-2xl text-[14px] text-text-muted">
-            Lo que pagamos por mes en herramientas, editores y comisiones de closers. Las plataformas de cobro descuentan su comisión según la tarifa cargada abajo (las que están en 0 no cobran). Todo se descuenta de la facturación, junto con los anuncios, para calcular el Cash Collected.
-          </p>
+          <div className="mt-2 flex items-center gap-3"><h1 className="h1">Software y costos fijos</h1><Info><Def>Acá van los gastos del mes: herramientas, editores y comisiones de closers.</Def><Def>Las plataformas de cobro descuentan su comisión según la tarifa cargada abajo. Con tarifa 0 no descuentan nada.</Def><Def>Todo esto, más los anuncios, se resta de la facturación para calcular el Cash Collected.</Def></Info></div>
           {ok && <div className="ok mt-3 text-[14px]">Guardado: {ok}</div>}
           {error && <div className="bad mt-3 text-[14px]">{error}</div>}
         </div>

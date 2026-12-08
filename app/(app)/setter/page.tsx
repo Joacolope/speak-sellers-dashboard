@@ -1,7 +1,8 @@
+import Info from '@/components/Info';
 import { Suspense } from 'react';
 import Filtros from '@/components/Filtros';
 import { BarrasSimples } from '@/components/Charts';
-import { Bloque, DemoBanner, Seccion, SourceDot, Vacio } from '@/components/ui';
+import { Def, Bloque, DemoBanner, Seccion, SourceDot, Vacio } from '@/components/ui';
 import { getBundle } from '@/lib/data';
 import { leerFiltros, type SearchParams } from '@/lib/filtros';
 import { mesesDisponibles, metricasMes, enPeriodo } from '@/lib/metrics';
@@ -37,7 +38,7 @@ export default async function Setter({ searchParams }: { searchParams: SearchPar
   const rs = resumenSemanal(bundle.respuestaSemanal, f);
   // La semana que terminó más recientemente (el lunes de ayer: un lunes sugiere la semana anterior completa)
   const semanaSugerida = lunesDe(new Date(Date.now() - 3 * 3600000 - 86400000).toISOString().slice(0, 10));
-  const origenConv = (o: 'setter' | 'meta' | 'ig' | 'manychat' | 'setter+manychat' | null) => (o === 'manychat' ? 'contadas por ManyChat (sin las pagadas)' : o === 'setter+manychat' ? 'reporte del setter; los días sin reporte, ManyChat' : o === 'meta' ? 'según Meta Ads (el setter no las cargó)' : o === 'ig' ? 'estimadas con la API de Instagram' : o === 'setter' ? 'planilla del setter' : 'sin cargar');
+  const origenConv = (o: 'setter' | 'meta' | 'ig' | 'manychat' | 'setter+manychat' | null) => (o === 'manychat' ? 'las contó ManyChat, sin las pagadas' : o === 'setter+manychat' ? 'salen del reporte del setter; los días sin reporte, de ManyChat' : o === 'meta' ? 'salen de Meta Ads' : o === 'ig' ? 'están estimadas con Instagram' : o === 'setter' ? 'salen del reporte diario del setter' : 'todavía sin cargar');
   const convApi = filas.reduce((acc, s) => acc + (s.conv_api ?? 0), 0);
   // Conteo automático de ManyChat (webhook): personas que escribieron y cuántas eran nuevas
   const diasMc = filas.filter((s) => s.chats_manychat != null || s.conv_manychat != null);
@@ -60,7 +61,7 @@ export default async function Setter({ searchParams }: { searchParams: SearchPar
         </Suspense>
       </div>
 
-      <Bloque titulo="Conversaciones" sub="Cuántas charlas con ida y vuelta hubo y de dónde vinieron" info={<>Conversaciones = orgánicas + pagadas + outbound con respuesta. Orgánicas: {origenConv(m.conv_organicas_origen)}. Pagadas: {origenConv(m.conv_pagadas_origen)}.</>}>
+      <Bloque titulo="Conversaciones" sub="Cuántas charlas con ida y vuelta hubo y de dónde vinieron" info={<><Def t="Conversaciones">charlas con ida y vuelta. Suma las orgánicas, las pagadas y los mensajes en frío que tuvieron respuesta.</Def><Def t="Orgánicas">{origenConv(m.conv_organicas_origen)}.</Def><Def t="Pagadas">{origenConv(m.conv_pagadas_origen)}.</Def>{diasMc.length > 0 && <Def t="ManyChat">registró {num(chatsMc)} {chatsMc === 1 ? 'persona que escribió' : 'personas que escribieron'} en {diasMc.length} {diasMc.length === 1 ? 'día' : 'días'} ({num(nuevasMc)} {nuevasMc === 1 ? 'nueva' : 'nuevas'}). Los días con reporte del setter usan el número del setter.</Def>}</>}>
       <section className="grid grid-cols-2 gap-5 md:grid-cols-3 xl:grid-cols-5">
         <div className="card flex flex-col gap-3"><div className="metric">{num(m.conversaciones)}</div><div className="text-[14px] text-text-muted">Conversaciones (ida y vuelta)</div></div>
         <div className="card flex flex-col gap-3"><div className="metric">{m.conv_organicas === null ? '—' : num(m.conv_organicas)}</div><div className="text-[14px] text-text-muted">Conv. orgánicas</div></div>
@@ -68,11 +69,6 @@ export default async function Setter({ searchParams }: { searchParams: SearchPar
         <div className="card flex flex-col gap-3"><div className="metric">{num(sum('links_enviados'))}</div><div className="text-[14px] text-text-muted">Links enviados</div></div>
         <div className="card flex flex-col gap-3"><div className="metric">{num(totOut)}</div><div className="text-[14px] text-text-muted">Conv. outbound con respuesta</div><div className="text-[13px] text-text-disabled">IG {num(outIg.resp)} · WA {num(outWa.resp)}</div></div>
       </section>
-      {diasMc.length > 0 && (
-        <div className="text-[13px] text-text-muted">
-          ManyChat contó solo {num(chatsMc)} {chatsMc === 1 ? 'persona que escribió' : 'personas que escribieron'} en {diasMc.length} {diasMc.length === 1 ? 'día' : 'días'}: {num(nuevasMc)} {nuevasMc === 1 ? 'era nueva' : 'eran nuevas'}. Los días con reporte del setter usan el número del setter.
-        </div>
-      )}
       </Bloque>
 
       <Bloque titulo="De conversación a agenda" sub="Qué porcentaje de las charlas termina en una llamada agendada">
@@ -156,11 +152,7 @@ export default async function Setter({ searchParams }: { searchParams: SearchPar
             <input type="hidden" name="tipo" value="respuesta_semanal" />
             <input type="hidden" name="mes" value={f.mes} />
             <div>
-              <h3 className="card-title">Cargar un período de Business Suite</h3>
-              <div className="card-sub">
-                Meta Business Suite → Bandeja de entrada → Estadísticas. Elegí las fechas (una semana o el mes) y copiá los números tal cual.
-                El tiempo se escribe como aparece: "2 h 11 min". Si ese período ya estaba, se corrige.
-              </div>
+              <div className="flex items-center justify-between gap-3"><h3 className="card-title">Cargar un período de Business Suite</h3><Info><Def>Los números están en Meta Business Suite → Bandeja de entrada → Estadísticas.</Def><Def>Elegí las fechas (una semana o el mes) y copiá los números tal cual.</Def><Def>El tiempo va como aparece, por ejemplo: 2 h 11 min.</Def><Def>Si ese período ya estaba cargado, se corrige.</Def></Info></div>
             </div>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <label className="flex flex-col gap-1.5 text-[13px] text-text-muted">Desde<input className="input" name="semana" type="date" required defaultValue={semanaSugerida} /></label>

@@ -1,4 +1,5 @@
-import { DemoBanner, Seccion, Vacio } from '@/components/ui';
+import Info from '@/components/Info';
+import { Def, DemoBanner, Seccion, Vacio } from '@/components/ui';
 import { getBundle } from '@/lib/data';
 import { getSesion, puede } from '@/lib/auth';
 import { num, usd } from '@/lib/format';
@@ -97,17 +98,14 @@ export default async function Marketing({ searchParams }: { searchParams: { ok?:
       {bundle.demo && <DemoBanner />}
       <div className="flex flex-col gap-3">
         <div className="eyebrow">Marketing</div>
-        <h1 className="h1">Ángulos de comunicación</h1>
-        <p className="max-w-3xl text-[15px] text-text-muted">
-          Qué mensajes del contenido orgánico estamos usando, en qué parte del embudo va cada uno y cuáles terminan en ventas. Los ángulos de los anuncios del webinar están aparte, en Anuncios.
-        </p>
+        <div className="flex items-center gap-3"><h1 className="h1">Ángulos de comunicación</h1><Info><Def>Muestra qué mensajes usa el contenido orgánico, en qué etapa del embudo va cada uno y cuáles terminan en ventas.</Def><Def>Los ángulos de los anuncios del webinar están aparte, en Anuncios.</Def></Info></div>
         {searchParams.ok && <div className="ok text-[14px]">{searchParams.ok}</div>}
         {searchParams.error && <div className="bad text-[14px]">{searchParams.error}</div>}
       </div>
 
       <ListasAngulo />
 
-      <Seccion eyebrow="Embudo" titulo="Por etapa" info={<>Tocá la flecha de cada etapa para ver sus ángulos. Views: reels de Instagram con las palabras clave del ángulo. Agendas, ventas y cobrado: leads orgánicos con esas palabras en sus etiquetas de ManyChat o en su origen (fuente, primer contacto, UTM). Las ventas que entraron por el webinar no suman acá: se cuentan en Anuncios → Ángulos del webinar. Si un lead tocó varios ángulos, lo que pagó se reparte en partes iguales entre ellos: la venta cuenta en cada uno, pero la plata no se repite.</>}>
+      <Seccion eyebrow="Embudo" titulo="Por etapa" info={<><Def>Tocá la flecha de cada etapa para ver sus ángulos.</Def><Def t="Views">reels de Instagram que usan las palabras clave del ángulo.</Def><Def t="Agendas, ventas y cobrado">leads orgánicos con esas palabras en sus etiquetas de ManyChat o en su origen (fuente, primer contacto o UTM).</Def><Def t="Ventas del webinar">no suman acá. Están en Anuncios → Ángulos del webinar.</Def><Def t="Lead con varios ángulos">la venta cuenta en cada uno, y lo que pagó se reparte en partes iguales para no repetir la plata.</Def></>}>
         <div className="card flex flex-col items-center gap-3 !p-6">
           {embudo.map((e) => {
             const deEtapa = ranking.filter((a) => a.etapa === e.etapa && a.estado !== 'Descartado');

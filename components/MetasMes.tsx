@@ -14,7 +14,7 @@ export default function MetasMes({
       {transcurridos > 0 && transcurridos < dias && conMeta.length > 0 && (
         <div className="-mb-2 flex items-center justify-end gap-2 text-[13px] text-text-disabled">
           Día {transcurridos} de {dias}
-          <Info>La proyección supone que el resto del mes sigue al mismo ritmo.</Info>
+          <Info>La proyección calcula cómo cerraría el mes si los días que faltan siguen al mismo ritmo que hasta hoy.</Info>
         </div>
       )}
       {conMeta.length ? (
