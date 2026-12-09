@@ -44,6 +44,15 @@ export default async function Setter({ searchParams }: { searchParams: SearchPar
   const diasMc = filas.filter((s) => s.chats_manychat != null || s.conv_manychat != null);
   const chatsMc = diasMc.reduce((acc, s) => acc + (s.chats_manychat ?? 0), 0);
   const nuevasMc = diasMc.reduce((acc, s) => acc + (s.conv_manychat ?? 0), 0);
+  // Seguimientos antes de agendar (aproximado): ManyChat etiqueta cada seguimiento como fup1, fup2…; se toma el más alto
+  // de cada lead que agendó en el período y tiene su chat de ManyChat vinculado. Sin etiquetas fup = 0 seguimientos.
+  const leadsAgendados = new Map<string, string[]>();
+  for (const a of bundle.agendas) {
+    if (!enPeriodo(f, a.fecha_agendada ?? a.fecha_llamada) || !a.lead || !Array.isArray(a.lead.manychat_tags)) continue;
+    leadsAgendados.set(a.lead_id, a.lead.manychat_tags);
+  }
+  const fups = Array.from(leadsAgendados.values()).map((tags) => Math.max(0, ...tags.map((t) => Number(/^fup\s*(\d+)$/i.exec(t.trim())?.[1] ?? 0))));
+  const promFup = fups.length ? fups.reduce((x, y) => x + y, 0) / fups.length : null;
   const chart = filas.map((s) => ({ x: s.fecha.slice(8), organicas: s.conv_organicas ?? s.conv_manychat ?? 0, pagadas: s.conv_pagadas ?? 0, outbound: (s.respuestas ?? 0) + (s.respuestas_wa ?? 0) }));
 
   return (
@@ -51,7 +60,7 @@ export default async function Setter({ searchParams }: { searchParams: SearchPar
       {bundle.demo && <DemoBanner />}
       <div className="flex flex-col gap-6">
         <div>
-          <div className="eyebrow">Setter</div>
+          <div className="eyebrow">Setting</div>
           <h1 className="h1 mt-2">Conversaciones y seguimiento</h1>
           {ok && <div className="ok mt-3 text-[14px]">Guardado: {ok}</div>}
           {error && <div className="bad mt-3 text-[14px]">{error}</div>}
@@ -71,11 +80,12 @@ export default async function Setter({ searchParams }: { searchParams: SearchPar
       </section>
       </Bloque>
 
-      <Bloque titulo="De conversación a agenda" sub="Qué porcentaje de las charlas termina en una llamada agendada">
-      <section className="grid grid-cols-1 gap-5 md:grid-cols-3">
+      <Bloque titulo="De conversación a agenda" sub="Qué porcentaje de las charlas termina en una llamada agendada" info={<Def t="Seguimientos antes de agendar">aproximado. Sale de las etiquetas de seguimiento de ManyChat (fup1, fup2…) de los leads que agendaron y tienen su chat vinculado. Se toma el seguimiento más alto de cada uno.</Def>}>
+      <section className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-4">
         <div className="card flex flex-col gap-3"><div className="metric">{pct(m.pct_agenda_conversacion)}</div><div className="text-[14px] text-text-muted">% Agenda total</div><div className="text-[13px] text-text-disabled">{num(m.agendas)} agendas / {num(m.conversaciones)} conversaciones</div></div>
         <div className="card flex flex-col gap-3"><div className="metric" style={{ color: 'var(--blue-ink)' }}>{pct(m.pct_agenda_inbound)}</div><div className="text-[14px] text-text-muted">% Agenda inbound</div><div className="text-[13px] text-text-disabled">{num(m.agendas_inbound)} agendas / {m.conv_inbound === null ? 'sin datos de' : num(m.conv_inbound)} conversaciones que escribieron</div></div>
         <div className="card flex flex-col gap-3"><div className="metric" style={{ color: 'var(--green-ink)' }}>{pct(m.pct_agenda_outbound)}</div><div className="text-[14px] text-text-muted">% Agenda outbound</div><div className="text-[13px] text-text-disabled">{num(m.agendas_outbound)} agendas / {num(m.conv_outbound)} respuestas en frío</div></div>
+        <div className="card flex flex-col gap-3"><div className="metric">{promFup === null ? '—' : promFup.toLocaleString('es-AR', { maximumFractionDigits: 1 })}</div><div className="text-[14px] text-text-muted">Seguimientos antes de agendar</div><div className="text-[13px] text-text-disabled">{fups.length ? `Promedio de ${num(fups.length)} ${fups.length === 1 ? 'lead' : 'leads'} con ManyChat · ${num(fups.filter((x) => x > 0).length)} con seguimiento` : 'Sin leads con ManyChat vinculado'}</div></div>
       </section>
       </Bloque>
 

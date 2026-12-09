@@ -8,7 +8,7 @@ import { EYEBROW, TITULO } from '@/lib/cliente';
 const SECCIONES = [
   { href: '/', label: 'Inicio' },
   { href: '/closers', label: 'Closers' },
-  { href: '/setter', label: 'Setter' },
+  { href: '/setter', label: 'Setting' },
   { href: '/cobranzas', label: 'Cobranzas' },
   { href: '/metricas', label: 'Métricas' },
   { href: '/puntos-de-contacto', label: 'Trazabilidad' },
