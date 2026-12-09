@@ -4,7 +4,7 @@ import { supabase, supabaseConfigurado } from '@/lib/supabase';
 import { bearerValido, env } from '@/lib/env';
 import { syncGhl } from '@/lib/sync/ghl';
 import { accionesMeta, syncMetaAds, syncMetaCampanas } from '@/lib/sync/meta';
-import { historialPublicaciones, revisarAutomatizacion, syncIgOrganico } from '@/lib/sync/ig';
+import { comentariosDeUsuario, historialPublicaciones, revisarAutomatizacion, syncIgOrganico } from '@/lib/sync/ig';
 import { CLIENTE } from '@/lib/cliente';
 import { manychat, syncManychat } from '@/lib/sync/manychat';
 import { vencimientoMeta } from '@/lib/sync/vencimiento';
@@ -107,6 +107,17 @@ async function manejarGET(req: NextRequest) {
       hallados.push(...(Array.isArray(uno) ? uno : uno ? [uno] : []));
     }
     return NextResponse.json(hallados.slice(0, 20).map((h) => ({ id: h.id, nombre: h.name, ig: h.ig_username, desde: h.subscribed, tags: (h.tags ?? []).map((t) => t.name) })));
+  }
+  // ?solo=comentarios&usuario=@alguien[&dias=120] → en qué publicaciones comentó ese usuario, del primero al último (solo lee)
+  if (solo === 'comentarios') {
+    const usuario = req.nextUrl.searchParams.get('usuario')?.trim() ?? '';
+    if (!/^@?[\w.]{1,30}$/.test(usuario)) return NextResponse.json({ error: 'Usuario de Instagram inválido' }, { status: 400 });
+    const dias = Math.min(365, Math.max(1, Number(req.nextUrl.searchParams.get('dias')) || 120));
+    try {
+      return NextResponse.json(await comentariosDeUsuario(usuario, dias));
+    } catch (e) {
+      return NextResponse.json({ error: e instanceof Error ? e.message : String(e) }, { status: 502 });
+    }
   }
   // ?solo=automatizacion&dias=7 → por cada publicación reciente, cuántos comentarios recibieron la respuesta automática
   if (solo === 'automatizacion') {

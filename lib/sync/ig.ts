@@ -230,3 +230,47 @@ export async function revisarAutomatizacion(dias: number, cuenta: string): Promi
   }
   return out.sort((a, b) => b.fecha.localeCompare(a.fecha));
 }
+
+export interface ComentarioDeUsuario {
+  fecha: string; // cuándo comentó
+  publicado: string; // fecha de la publicación
+  url: string | null;
+  texto: string;
+  caption: string;
+}
+
+/**
+ * ¿En qué publicaciones comentó un usuario de Instagram? (para saber el primer reel que vio un lead).
+ * Recorre las publicaciones de los últimos `dias` días y sus comentarios. Solo lee.
+ */
+export async function comentariosDeUsuario(usuario: string, dias: number): Promise<ComentarioDeUsuario[]> {
+  const igUser = await cuentaInstagram();
+  const buscado = usuario.replace(/^@/, '').toLowerCase();
+  const desde = Math.floor((Date.now() - dias * 86400000) / 1000);
+  type Pag<T> = { data: T[]; paging?: { cursors?: { after?: string }; next?: string } };
+  type Com = { username?: string; timestamp?: string; text?: string };
+  const medias: Media[] = [];
+  let after: string | undefined;
+  for (let i = 0; i < 10; i++) {
+    const p = await graph<Pag<Media>>(`${igUser}/media`, {
+      fields: 'id,media_product_type,media_type,timestamp,caption,comments_count,permalink', since: String(desde), limit: '50', ...(after ? { after } : {}),
+    });
+    medias.push(...(p.data ?? []));
+    after = p.paging?.next ? p.paging.cursors?.after : undefined;
+    if (!after) break;
+  }
+  const out: ComentarioDeUsuario[] = [];
+  for (const m of medias.filter((x) => (x.comments_count ?? 0) > 0)) {
+    let cAfter: string | undefined;
+    for (let i = 0; i < 6; i++) {
+      const c = await graph<Pag<Com>>(`${m.id}/comments`, { fields: 'username,timestamp,text', limit: '100', ...(cAfter ? { after: cAfter } : {}) });
+      for (const x of c.data ?? []) {
+        if ((x.username ?? '').toLowerCase() !== buscado) continue;
+        out.push({ fecha: x.timestamp ?? '', publicado: m.timestamp.slice(0, 10), url: m.permalink ?? null, texto: (x.text ?? '').slice(0, 300), caption: (m.caption ?? '').slice(0, 150) });
+      }
+      cAfter = c.paging?.next ? c.paging.cursors?.after : undefined;
+      if (!cAfter) break;
+    }
+  }
+  return out.sort((a, b) => a.fecha.localeCompare(b.fecha));
+}
