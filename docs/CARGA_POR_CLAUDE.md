@@ -48,3 +48,10 @@ Costos (software): `POST /api/costos`
 5. Responder con el cambio hecho y el efecto en el total del mes, en una línea.
 6. Si el dato no tiene dónde ir, decirlo. No inventar columnas.
 7. Links de Fathom: cada vez que aparezca un link `fathom.video/...` (en un mensaje, un chat exportado o un reporte de venta), se carga en la llamada de esa venta en el momento, sin esperar a que lo pidan. La venta se identifica por el nombre o la fecha que acompaña al link en el reporte. Si no queda claro de quién es, se pregunta en la misma respuesta mostrando el link completo. Nunca se deja un link sin cargar ni sin preguntar.
+8. Links de ManyChat (`app.manychat.com/fb.../chat/<id>`): cada vez que llega uno, en el momento y sin que lo pidan, se averigua por qué reel llegó el lead, para adjudicarle la agenda o la venta a ese reel:
+   - `GET /api/cron/diario?solo=buscar&id=<id>`: nombre, usuario de Instagram, desde cuándo está en ManyChat y etiquetas.
+   - Una etiqueta con fecha (`06/11/26 INFO a video masterclass 3min`) es la publicación que comentó; el dashboard la cruza sola con el reel de ese día.
+   - Si no hay etiqueta de publicación: `GET /api/cron/diario?solo=comentarios&usuario=<ig>&dias=120` devuelve los reels que comentó, del primero al último. El primero va como `primer_punto_contacto` («Reel "<caption corto>" DD/MM · <link>»).
+   - Hubo setting si tiene la etiqueta `setteando` (o el setter aparece en el chat): `intervino_setter=true`, `como_agendo=Setting`.
+   - Se carga todo con `POST /api/leads/perfil` (`manychat_url`, `instagram`, `primer_punto_contacto`, `como_agendo`, `intervino_setter`, `nota`). Si el lead todavía no está en el dashboard (agendó hoy), se corre `GET /api/cron/diario` para traerlo de GHL y se carga después.
+   - Si no comentó ningún reel ni tiene etiqueta de publicación, se dice así ("entró por DM, sin reel identificable") y no se inventa un reel.
