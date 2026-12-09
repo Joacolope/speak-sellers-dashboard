@@ -62,6 +62,7 @@ function plataformaDe(medio: string | undefined): PlataformaPago | null {
   if (m.includes('mercado')) return 'Mercado Pago';
   if (m.includes('dolarapp') || m.includes('dolar app')) return 'DólarApp';
   if (m.includes('efectivo')) return 'Efectivo';
+  if (m.includes('hotmart')) return 'Hotmart';
   return (PLATAFORMAS as string[]).includes('Otro') ? 'Otro' : null;
 }
 

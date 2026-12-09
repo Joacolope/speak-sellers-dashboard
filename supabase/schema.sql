@@ -292,7 +292,7 @@ create table if not exists comisiones_plataformas (
   updated_at timestamptz not null default now(),
   source source_t not null default 'manual',
   notas text,
-  plataforma text not null check (plataforma in ('Stripe','Wise','Cripto','Efectivo','Mercado Pago','DólarApp','Otro')),
+  plataforma text not null check (plataforma in ('Stripe','Wise','Cripto','Efectivo','Mercado Pago','DólarApp','Hotmart','Otro')),
   porcentaje numeric(5,2) not null check (porcentaje >= 0 and porcentaje <= 100),
   fijo numeric(10,2) not null default 0 check (fijo >= 0),
   fecha_alta date not null default current_date,
@@ -395,12 +395,12 @@ create table if not exists log_agente (
 -- Los costos (software, herramientas) se cargan desde la pantalla Costos.
 
 -- Tarifas de plataformas de cobro (se cargan una sola vez, si la tabla está vacía).
--- Todo arranca en 0 y se cambia desde Costos (referencia Stripe cuenta US con tarjeta internacional:
--- 2,9 % + 1,5 % internacional = 4,4 % + 0,30 USD por cobro).
+-- Planilla de plataformas: Stripe (cuenta US, tarjeta internacional) 4,4 % + 1 % de conversión + 0,30 USD.
+-- Hotmart no se precarga: su tarifa por defecto vive en el código (lib/plataformas.ts) porque el fijo depende del monto.
 insert into comisiones_plataformas (plataforma, porcentaje, fijo, fecha_alta, notas, source)
 select v.plataforma, v.pct, v.fijo, date '2026-08-01', v.notas, 'manual'
 from (values
-  ('Stripe', 0::numeric, 0::numeric, 'Por ahora sin comisión. Cuando empiecen a cobrar: 2,9 % + 1,5 % internacional + 0,30 USD'),
+  ('Stripe', 5.4::numeric, 0.30::numeric, 'Tarjeta internacional 4,4 % + 1 % de conversión + 0,30 USD'),
   ('Wise', 0, 0, 'Recibir USD por ACH: sin costo. Wire entrante: ~6,11 USD'),
   ('Mercado Pago', 0, 0, 'Transferencia: sin comisión'),
   ('DólarApp', 0, 0, 'Sin comisión'),
@@ -412,7 +412,7 @@ where not exists (select 1 from comisiones_plataformas);
 -- Auditoría: quién hizo cada carga manual (email o "token:claude")
 alter table leads add column if not exists editado_por text;
 -- Por dónde entró cada cobro
-alter table cobranzas add column if not exists plataforma text check (plataforma in ('Stripe','Wise','Cripto','Efectivo','Mercado Pago','DólarApp','Otro'));
+alter table cobranzas add column if not exists plataforma text check (plataforma in ('Stripe','Wise','Cripto','Efectivo','Mercado Pago','DólarApp','Hotmart','Otro'));
 -- Funnel por el que entró el lead (para los embudos por fuente)
 -- Orgánico (incluye Follow Me Ads), Webinar o YouTube. Valores viejos se leen como Orgánico.
 alter table leads add column if not exists funnel text;
