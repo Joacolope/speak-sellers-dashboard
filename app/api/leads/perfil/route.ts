@@ -69,7 +69,11 @@ async function manejarPOST(req: NextRequest) {
     const nota = typeof item.nota === 'string' ? item.nota.trim().slice(0, 2000) : '';
     const previas = typeof lead.notas === 'string' ? lead.notas : '';
     const marca = nota.split(':')[0];
-    if (nota && !previas.includes(marca)) patch.notas = [previas, nota].filter(Boolean).join(' · ');
+    // quitar_nota: saca de las notas del lead un texto cargado por error (se busca tal cual)
+    const quitar = typeof item.quitar_nota === 'string' ? item.quitar_nota.trim().slice(0, 2000) : '';
+    const sinErrada = quitar && previas.includes(quitar) ? previas.replace(quitar, '').replace(/^( · )+|( · )+$/g, '').replace(/( · ){2,}/g, ' · ') : previas;
+    if (quitar && sinErrada !== previas) patch.notas = sinErrada;
+    if (nota && !sinErrada.includes(marca)) patch.notas = [sinErrada, nota].filter(Boolean).join(' · ');
     if (!Object.keys(patch).length) { sinCambios.push(nombre); continue; }
     const { error: e } = await sb.from('leads').update({ ...patch, editado_por: auth.quien, updated_at: new Date().toISOString() }).eq('id', lead.id);
     if (e) return NextResponse.json({ error: `No se pudo guardar ${nombre}` }, { status: 500 });

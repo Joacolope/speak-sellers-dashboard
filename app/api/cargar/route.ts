@@ -17,7 +17,7 @@ const sumarDias = (f: string, d: number) => new Date(Date.parse(`${f}T12:00:00Z`
  * "Authorization: Bearer $CARGA_API_TOKEN" (Claude / scripts).
  * Busca el lead por nombre (ilike). Si hay más de un lead, devuelve error.
  * Con "fecha" (AAAA-MM-DD) usa la agenda de ±3 días de esa fecha; sin fecha, la más reciente.
- * Venta con "crear": true crea el lead y/o la agenda si no existen (pide closer).
+ * Venta con "crear": true crea el lead y/o la agenda si no existen (pide closer). Con "exacto": true el nombre se busca tal cual.
  * Un cobro igual (misma agenda, fecha y monto) no se carga dos veces.
  * "fathom_url" guarda el link de la grabación en la llamada (solo eso con tipo "fathom").
  * Tipo "trazabilidad": fathom_url, manychat_url, primer_punto_contacto y plataforma (a los pagos sin plataforma) de una venta ya cargada.
@@ -82,7 +82,9 @@ async function manejarPOST(req: NextRequest) {
   const juntarNotas = (previas: string | null | undefined, nuevas: string | null) =>
     !nuevas ? previas ?? null : previas && previas.includes(nuevas) ? previas : [previas, nuevas].filter(Boolean).join(' · ');
 
-  const { data: leads, error: eLeads } = await sb.from('leads').select('id, nombre, notas, fuente, pais').ilike('nombre', `%${patron}%`);
+  // exacto: true busca ese nombre tal cual (sin comodines) para crear un lead nuevo aunque otro lo contenga ("Eliana" vs "Janette Eliana Agonil")
+  const exacto = String(data.exacto) === 'true';
+  const { data: leads, error: eLeads } = await sb.from('leads').select('id, nombre, notas, fuente, pais').ilike('nombre', exacto ? patron : `%${patron}%`);
   if (eLeads) return volver({ error: 'No se pudo guardar. Probá de nuevo.' });
   if (leads && leads.length > 1) return volver({ error: `Hay ${leads.length} leads que matchean "${nombre}": ${leads.map((l) => l.nombre).join(', ')}. Pasá el nombre completo.` });
   let lead = leads?.[0];
