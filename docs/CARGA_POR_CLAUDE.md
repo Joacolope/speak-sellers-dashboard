@@ -55,3 +55,4 @@ Costos (software): `POST /api/costos`
    - Hubo setting si tiene la etiqueta `setteando` (o el setter aparece en el chat): `intervino_setter=true`, `como_agendo=Setting`.
    - Se carga todo con `POST /api/leads/perfil` (`manychat_url`, `instagram`, `primer_punto_contacto`, `como_agendo`, `intervino_setter`, `nota`). Si el lead todavía no está en el dashboard (agendó hoy), se corre `GET /api/cron/diario` para traerlo de GHL y se carga después.
    - Si no comentó ningún reel ni tiene etiqueta de publicación, se dice así ("entró por DM, sin reel identificable") y no se inventa un reel.
+9. Nombres que se pisan: `POST /api/cargar` busca el lead por parte del nombre ("Eliana" encuentra a "Janette Eliana Agonil"). Para crear un lead nuevo con un nombre que ya está contenido en otro, mandar `"exacto": true` junto con `"crear": true`. Si una nota quedó en el lead equivocado, `POST /api/leads/perfil` con `"quitar_nota": "<texto exacto>"` la saca.
