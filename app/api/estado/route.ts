@@ -49,6 +49,11 @@ export async function GET(req: Request) {
       cobranzas: cobranzasD.data ?? [], webinars: webinarsD.data ?? [], campanas: campanasD.data ?? [],
     });
   }
+  // ?tarifas=1 → tarifas cargadas de las plataformas de cobro (para revisar qué rige cada mes)
+  if (new URL(req.url).searchParams.get('tarifas') === '1') {
+    const { data } = await supabase().from('comisiones_plataformas').select('id, plataforma, porcentaje, fijo, fecha_alta, fecha_baja, notas, editado_por').order('plataforma').order('fecha_alta');
+    return NextResponse.json(data ?? []);
+  }
   // ?metricas=AAAA-MM → la plata del mes tal como la muestra el dashboard (mes completo, todos los closers y por closer)
   const mesPedido = new URL(req.url).searchParams.get('metricas');
   if (mesPedido && /^\d{4}-\d{2}$/.test(mesPedido)) {
