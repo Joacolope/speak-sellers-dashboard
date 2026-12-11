@@ -7,8 +7,8 @@ export type Asistio = 'Asistió' | 'No show' | 'Canceló' | 'Pendiente';
 export type Compro = 'Si' | 'No' | 'Reserva';
 export type MetodoPago = 'PIF' | 'Cuotas' | 'Reserva';
 /** Por dónde entró la plata */
-export type PlataformaPago = 'Stripe' | 'Wise' | 'Cripto' | 'Efectivo' | 'Mercado Pago' | 'DólarApp' | 'Hotmart' | 'Otro';
-export const PLATAFORMAS: PlataformaPago[] = ['Stripe', 'Wise', 'Cripto', 'Efectivo', 'Mercado Pago', 'DólarApp', 'Hotmart', 'Otro'];
+export type PlataformaPago = 'Stripe' | 'Wise' | 'Cripto' | 'Efectivo' | 'Mercado Pago' | 'DólarApp' | 'Hotmart' | 'Relay' | 'Payoneer' | 'Prex' | 'Otro';
+export const PLATAFORMAS: PlataformaPago[] = ['Stripe', 'Wise', 'Cripto', 'Efectivo', 'Mercado Pago', 'DólarApp', 'Hotmart', 'Relay', 'Payoneer', 'Prex', 'Otro'];
 
 export const CLOSERS: Closer[] = CLIENTE.closers.map((c) => c.id);
 /** Quién toma llamadas hoy. Los inactivos conservan su historial pero no se les asignan agendas nuevas. */

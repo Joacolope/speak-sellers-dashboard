@@ -47,7 +47,7 @@ export default async function Costos({ searchParams }: { searchParams: SearchPar
       <div className="flex flex-col gap-5">
         <div>
           <div className="eyebrow">Costos</div>
-          <div className="mt-2 flex items-center gap-3"><h1 className="h1">Software y costos fijos</h1><Info><Def>Acá van los gastos del mes: herramientas, editores y comisiones de closers.</Def><Def>Las plataformas de cobro descuentan su comisión según la tarifa cargada abajo. Si no hay una cargada, se usa la de la planilla: Stripe 5,4 % + 0,30 USD (tarjeta internacional con conversión), Hotmart 9,9 % + 1 USD y Mercado Pago sin comisión.</Def><Def>Todo esto, más los anuncios, se resta de la facturación para calcular el Cash Collected.</Def></Info></div>
+          <div className="mt-2 flex items-center gap-3"><h1 className="h1">Software y costos fijos</h1><Info><Def>Acá van los gastos del mes: herramientas, editores y comisiones de closers.</Def><Def>Las plataformas de cobro descuentan su comisión según la tarifa cargada abajo. Si no hay una cargada, se usa la de la planilla: Stripe 4,4 % + 0,30 USD (tarjeta internacional), Mercado Pago 7,25 %, Hotmart 9,9 % + 0,50 USD, Wise 0,5 %, DólarApp 3 USD fijo, Payoneer 3 %, Prex 2 %, Relay y Binance sin comisión.</Def><Def>Todo esto, más los anuncios, se resta de la facturación para calcular el Cash Collected.</Def></Info></div>
           {ok && <div className="ok mt-3 text-[14px]">Guardado: {ok}</div>}
           {error && <div className="bad mt-3 text-[14px]">{error}</div>}
         </div>

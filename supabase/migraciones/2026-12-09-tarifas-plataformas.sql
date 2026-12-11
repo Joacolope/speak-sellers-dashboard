@@ -14,9 +14,9 @@ begin
   end loop;
 end $$;
 alter table comisiones_plataformas add constraint comisiones_plataformas_plataforma_check
-  check (plataforma in ('Stripe','Wise','Cripto','Efectivo','Mercado Pago','DólarApp','Hotmart','Otro'));
+  check (plataforma in ('Stripe','Wise','Cripto','Efectivo','Mercado Pago','DólarApp','Hotmart','Relay','Payoneer','Prex','Otro'));
 alter table cobranzas add constraint cobranzas_plataforma_check
-  check (plataforma in ('Stripe','Wise','Cripto','Efectivo','Mercado Pago','DólarApp','Hotmart','Otro'));
+  check (plataforma in ('Stripe','Wise','Cripto','Efectivo','Mercado Pago','DólarApp','Hotmart','Relay','Payoneer','Prex','Otro'));
 
 -- 2. Stripe desde diciembre: tarjeta internacional 4,4 % + 1 % de conversión = 5,4 % + 0,30 USD.
 --    Cierra la tarifa anterior el 30/11 y carga la nueva una sola vez (idempotente).

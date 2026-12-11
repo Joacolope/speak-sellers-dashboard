@@ -9,24 +9,25 @@ function finDeMes(mes: string): string {
 export interface Tarifa {
   porcentaje: number; // 0–100, sobre cada cobro
   fijo: number; // USD por cobro
-  /** Cobros de hasta este monto (USD) pagan fijoChico en vez de fijo (Hotmart: <= USD 15 → 0,10) */
-  hastaChico?: number;
-  fijoChico?: number;
 }
 
 /**
- * Tarifas por defecto de cada plataforma (planilla de plataformas del cliente). Se usan cuando no hay
+ * Tarifas por defecto de cada plataforma (planilla de pasarelas del cliente, 11/12/2026). Se usan cuando no hay
  * una tarifa cargada desde Costos para ese mes; la cargada desde Costos siempre manda.
- * - Stripe (cuenta de EE. UU., cobra en USD): tarjeta internacional 4,4 % + 1 % de conversión + 0,30 USD.
- *   Es la modalidad por defecto porque casi todos los compradores pagan con tarjeta de fuera de EE. UU.
- *   Referencia: tarjeta nacional 2,9 % + 0,30 · tarjeta ingresada a mano 2,9 % + 0,5 % de conversión + 0,30.
- * - Mercado Pago (transferencia bancaria en ARS): sin comisión.
- * - Hotmart (global, USD): 9,9 % + 1 USD por venta mayor a USD 15; hasta USD 15, 9,9 % + 0,10 USD.
+ * Stripe va con la tarifa de tarjeta internacional porque casi todos pagan con tarjeta de fuera de EE. UU.
+ * (nacional 2,9 % + 0,30; transferencia ACH 0,8 % con tope de 5 USD). Cripto = Binance.
  */
 export const TARIFAS_DEFAULT: Partial<Record<PlataformaPago, Tarifa>> = {
-  Stripe: { porcentaje: 5.4, fijo: 0.3 },
-  'Mercado Pago': { porcentaje: 0, fijo: 0 },
-  Hotmart: { porcentaje: 9.9, fijo: 1, hastaChico: 15, fijoChico: 0.1 },
+  Stripe: { porcentaje: 4.4, fijo: 0.3 },
+  'Mercado Pago': { porcentaje: 7.25, fijo: 0 },
+  Relay: { porcentaje: 0, fijo: 0 },
+  Wise: { porcentaje: 0.5, fijo: 0 },
+  Cripto: { porcentaje: 0, fijo: 0 },
+  Hotmart: { porcentaje: 9.9, fijo: 0.5 },
+  'DólarApp': { porcentaje: 0, fijo: 3 },
+  Payoneer: { porcentaje: 3, fijo: 0 },
+  Prex: { porcentaje: 2, fijo: 0 },
+  Efectivo: { porcentaje: 0, fijo: 0 },
 };
 
 export function tarifaVigente(config: ComisionPlataforma[], plataforma: PlataformaPago, mes: string): Tarifa | null {
@@ -36,11 +37,6 @@ export function tarifaVigente(config: ComisionPlataforma[], plataforma: Platafor
     .filter((c) => c.plataforma === plataforma && c.fecha_alta <= fin && (!c.fecha_baja || c.fecha_baja >= inicio))
     .sort((a, b) => b.fecha_alta.localeCompare(a.fecha_alta))[0];
   return v ? { porcentaje: Number(v.porcentaje), fijo: Number(v.fijo) } : TARIFAS_DEFAULT[plataforma] ?? null;
-}
-
-/** Fijo que paga un cobro según su monto (Hotmart cobra menos fijo en ventas chicas) */
-function fijoDe(t: Tarifa, monto: number): number {
-  return t.hastaChico !== undefined && t.fijoChico !== undefined && monto <= t.hastaChico ? t.fijoChico : t.fijo;
 }
 
 export interface FilaPlataforma {
@@ -69,7 +65,7 @@ export function comisionesPlataformasDelMes(config: ComisionPlataforma[], cobran
       const positivos = cobros.filter((c) => Number(c.monto_cobrado) > 0);
       const bruto = positivos.reduce((s, c) => s + Number(c.monto_cobrado), 0);
       const tarifa = p === 'Sin indicar' ? null : tarifaVigente(config, p, mes);
-      const fijos = tarifa ? positivos.reduce((s, c) => s + fijoDe(tarifa, Number(c.monto_cobrado)), 0) : 0;
+      const fijos = tarifa ? positivos.length * tarifa.fijo : 0;
       const monto = tarifa ? Math.round((bruto * tarifa.porcentaje / 100 + fijos) * 100) / 100 : null;
       return {
         plataforma: p,
