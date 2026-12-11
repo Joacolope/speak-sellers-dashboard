@@ -14,11 +14,11 @@ export interface Tarifa {
 /**
  * Tarifas por defecto de cada plataforma (planilla de pasarelas del cliente, 11/12/2026). Se usan cuando no hay
  * una tarifa cargada desde Costos para ese mes; la cargada desde Costos siempre manda.
- * Stripe va con la tarifa de tarjeta internacional porque casi todos pagan con tarjeta de fuera de EE. UU.
- * (nacional 2,9 % + 0,30; transferencia ACH 0,8 % con tope de 5 USD). Cripto = Binance.
+ * Stripe va con la tarifa de tarjeta nacional, que es la que usa la planilla de finanzas para todos los pagos
+ * (internacional 4,4 % + 0,30; transferencia ACH 0,8 % con tope de 5 USD). Cripto = Binance.
  */
 export const TARIFAS_DEFAULT: Partial<Record<PlataformaPago, Tarifa>> = {
-  Stripe: { porcentaje: 4.4, fijo: 0.3 },
+  Stripe: { porcentaje: 2.9, fijo: 0.3 },
   'Mercado Pago': { porcentaje: 7.25, fijo: 0 },
   Relay: { porcentaje: 0, fijo: 0 },
   Wise: { porcentaje: 0.5, fijo: 0 },

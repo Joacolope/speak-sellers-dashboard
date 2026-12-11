@@ -400,7 +400,7 @@ create table if not exists log_agente (
 insert into comisiones_plataformas (plataforma, porcentaje, fijo, fecha_alta, notas, source)
 select v.plataforma, v.pct, v.fijo, date '2026-08-01', v.notas, 'manual'
 from (values
-  ('Stripe', 4.4::numeric, 0.30::numeric, 'Tarjeta internacional 4,4 % + 0,30 USD'),
+  ('Stripe', 2.9::numeric, 0.30::numeric, 'Tarjeta nacional 2,9 % + 0,30 USD'),
   ('Wise', 0.5, 0, 'Transferencia/conversión ~0,5 %'),
   ('Mercado Pago', 7.25, 0, 'Crédito al instante 5,99 % + 21 % IVA'),
   ('DólarApp', 0, 3, 'Recepción USDc/ACH: 3 USD fijo'),
