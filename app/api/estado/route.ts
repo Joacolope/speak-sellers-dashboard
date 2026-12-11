@@ -49,6 +49,11 @@ export async function GET(req: Request) {
       cobranzas: cobranzasD.data ?? [], webinars: webinarsD.data ?? [], campanas: campanasD.data ?? [],
     });
   }
+  // ?costos=1 → software y costos fijos cargados (todas las filas, con alta y baja)
+  if (new URL(req.url).searchParams.get('costos') === '1') {
+    const { data } = await supabase().from('costos').select('id, nombre, categoria, frecuencia, monto, fecha_alta, fecha_baja, notas').order('fecha_alta');
+    return NextResponse.json(data ?? []);
+  }
   // ?tarifas=1 → tarifas cargadas de las plataformas de cobro (para revisar qué rige cada mes)
   if (new URL(req.url).searchParams.get('tarifas') === '1') {
     const { data } = await supabase().from('comisiones_plataformas').select('id, plataforma, porcentaje, fijo, fecha_alta, fecha_baja, notas, editado_por').order('plataforma').order('fecha_alta');
