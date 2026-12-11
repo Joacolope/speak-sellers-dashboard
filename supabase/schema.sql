@@ -292,7 +292,7 @@ create table if not exists comisiones_plataformas (
   updated_at timestamptz not null default now(),
   source source_t not null default 'manual',
   notas text,
-  plataforma text not null check (plataforma in ('Stripe','Wise','Cripto','Efectivo','Mercado Pago','DólarApp','Hotmart','Relay','Payoneer','Prex','Otro')),
+  plataforma text not null check (plataforma in ('Stripe','Wise','Cripto','Efectivo','Mercado Pago','DólarApp','Hotmart','Relay','Payoneer','Prex','Ualá','Otro')),
   porcentaje numeric(5,2) not null check (porcentaje >= 0 and porcentaje <= 100),
   fijo numeric(10,2) not null default 0 check (fijo >= 0),
   fecha_alta date not null default current_date,
@@ -412,7 +412,7 @@ where not exists (select 1 from comisiones_plataformas);
 -- Auditoría: quién hizo cada carga manual (email o "token:claude")
 alter table leads add column if not exists editado_por text;
 -- Por dónde entró cada cobro
-alter table cobranzas add column if not exists plataforma text check (plataforma in ('Stripe','Wise','Cripto','Efectivo','Mercado Pago','DólarApp','Hotmart','Relay','Payoneer','Prex','Otro'));
+alter table cobranzas add column if not exists plataforma text check (plataforma in ('Stripe','Wise','Cripto','Efectivo','Mercado Pago','DólarApp','Hotmart','Relay','Payoneer','Prex','Ualá','Otro'));
 -- Funnel por el que entró el lead (para los embudos por fuente)
 -- Orgánico (incluye Follow Me Ads), Webinar o YouTube. Valores viejos se leen como Orgánico.
 alter table leads add column if not exists funnel text;

@@ -27,6 +27,7 @@ export const TARIFAS_DEFAULT: Partial<Record<PlataformaPago, Tarifa>> = {
   'DólarApp': { porcentaje: 0, fijo: 3 },
   Payoneer: { porcentaje: 3, fijo: 0 },
   Prex: { porcentaje: 2, fijo: 0 },
+  'Ualá': { porcentaje: 0, fijo: 0 },
   Efectivo: { porcentaje: 0, fijo: 0 },
 };
 
