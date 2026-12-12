@@ -113,7 +113,7 @@ const Paso = ({ nombre, tramo, n }: { nombre: string; tramo?: string; n?: number
       <div className="flex min-w-[130px] flex-1 flex-col items-center gap-1 px-2 text-center">
         <div className="text-[20px] leading-none tabular-nums text-text [font-family:var(--font-polysans)]">{tramo}</div>
         <div className="h-px w-full bg-[color-mix(in_srgb,var(--text)_25%,transparent)]" />
-        <div className="text-[12px] text-text-disabled">{n ? `promedio de ${n}` : 'sin datos'}</div>
+        <div className="text-[12px] text-text-disabled">{n ? `promedio de ${n} leads` : 'sin datos'}</div>
       </div>
     )}
     <div className="rounded-full bg-[var(--surface-2)] px-4 py-2 text-[14px] text-text">{nombre}</div>

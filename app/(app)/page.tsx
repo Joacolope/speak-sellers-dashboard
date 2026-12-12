@@ -113,12 +113,12 @@ export default async function Inicio({ searchParams }: { searchParams: SearchPar
       <section className="grid grid-cols-2 gap-5 md:grid-cols-4">
         <StatCard contra={contra} label="Facturación" valor={usd(actual.revenue)} variacion={variacion(actual.revenue, anterior.revenue)} icono={Iconos.revenue} color="blue" nota={`Front end ${usd(actual.new_cash)} · back end ${usd(actual.old_cash)}`} serie={{ data: sk.revenue, labels: sk.labels, formato: 'usd' }} />
         <StatCard contra={contra}
-          label="Cash Collected"
+          label="Utilidad"
           valor={usd(actual.cash_collected)}
           variacion={variacion(actual.cash_collected, anterior.cash_collected)}
           icono={Iconos.cash}
           color="green"
-          nota={actual.costo_software === null ? 'Después de ads · falta software' : 'Después de ads, software y comisiones'}
+          nota={actual.costo_software === null ? 'Después de ads · falta software' : 'Después de ads, software, comisiones y plataformas'}
           serie={{ data: sk.cash, labels: sk.labels, formato: 'usd' }}
         />
         <StatCard contra={contra} label="Ventas" valor={num(actual.ventas)} variacion={variacion(actual.ventas, anterior.ventas)} icono={Iconos.ventas} color="green" serie={{ data: sk.ventas, labels: sk.labels, formato: 'num' }} />
@@ -148,14 +148,14 @@ export default async function Inicio({ searchParams }: { searchParams: SearchPar
           <TendenciaMes data={serie} campo="revenue" enCurso={enCurso} nombre="Facturación" />
         </ChartCard>
         <ChartCard
-          titulo="Cash Collected"
+          titulo="Utilidad"
           color="green"
           sub={`Lo que queda: facturación − ads − software − comisiones de closers y setters${actual.comisiones_plataformas ? ' − comisiones de plataformas' : ''}`}
           icono={Iconos.cash}
           valor={usd(actual.cash_collected)}
           comparacion={vsAnterior(anterior.cash_collected)}
         >
-          <TendenciaMes data={serie} campo="cash" enCurso={enCurso} nombre="Cash" />
+          <TendenciaMes data={serie} campo="cash" enCurso={enCurso} nombre="Utilidad" />
         </ChartCard>
       </section>
       </Bloque>
@@ -209,7 +209,7 @@ export default async function Inicio({ searchParams }: { searchParams: SearchPar
             <div className="metric-xl">{usd(anual.revenue)}</div>
           </div>
           <div className="card-feature flex flex-1 flex-col justify-center gap-3 !bg-[var(--green-soft)]">
-            <div className="eyebrow !text-[var(--green-ink)]">Acumulado {anual.year} · Cash Collected</div>
+            <div className="eyebrow !text-[var(--green-ink)]">Acumulado {anual.year} · Utilidad</div>
             <div className="metric-xl">{usd(anual.cash)}</div>
           </div>
         </div>

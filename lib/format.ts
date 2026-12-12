@@ -15,7 +15,7 @@ export function usd(v: number | null | undefined, decimals = 0): string {
   if (v === null || v === undefined || Number.isNaN(v)) return DASH;
   const sign = v < 0 ? '-' : '';
   const abs = Math.abs(v);
-  return `${sign}$${decimals === 2 ? nf2.format(abs) : nf.format(Math.round(abs))}`;
+  return `${sign}US$${decimals === 2 ? nf2.format(abs) : nf.format(Math.round(abs))}`;
 }
 
 export function pct(v: number | null | undefined): string {

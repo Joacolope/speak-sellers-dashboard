@@ -97,7 +97,7 @@ export async function exigir(minimo: Rol, opciones: { permitirToken?: boolean } 
   const s = await getSesion();
   if (!s) return { ok: false, status: 401, error: 'Iniciá sesión' };
   if (s.demo) return { ok: false, status: 400, error: 'Modo demo: Supabase no está configurado' };
-  if (!puede(s, minimo)) return { ok: false, status: 403, error: 'Tu usuario no tiene permiso para cargar datos' };
+  if (!puede(s, minimo)) return { ok: false, status: 403, error: minimo === 'admin' ? 'Esto solo lo puede hacer un admin' : 'Tu usuario no tiene permiso para cargar datos' };
   return { ok: true, quien: s.email };
 }
 

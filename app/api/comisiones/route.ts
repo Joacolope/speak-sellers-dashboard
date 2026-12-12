@@ -5,7 +5,7 @@ import { exigir } from '@/lib/auth';
 import { CLOSERS } from '@/lib/types';
 
 /**
- * % de comisión por closer. Form-data con sesión de editor, o JSON con
+ * % de comisión por closer. Form-data con sesión de admin, o JSON con
  * "Authorization: Bearer $CARGA_API_TOKEN". Body: closer, porcentaje (0–100), desde (YYYY-MM-DD).
  * Cierra el % vigente el día anterior y abre uno nuevo: los meses pasados no cambian.
  */
@@ -23,7 +23,7 @@ async function manejarPOST(req: NextRequest) {
     return NextResponse.redirect(url, 303);
   };
 
-  const auth = await exigir('editor', { permitirToken: true });
+  const auth = await exigir('admin', { permitirToken: true });
   if (!auth.ok) return esForm ? volver({ error: auth.error }) : NextResponse.json({ error: auth.error }, { status: auth.status });
 
   if (!(CLOSERS as string[]).includes(d.closer)) return volver({ error: 'Closer inválido' });

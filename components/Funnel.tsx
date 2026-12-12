@@ -6,7 +6,7 @@ import type { NivelFunnel } from '@/lib/metrics';
 import { num, pct, usd } from '@/lib/format';
 import { NOMBRE_CLOSER, type Closer } from '@/lib/types';
 
-const corto = (v: number | null) => (v === null ? '—' : v >= 1000 ? `$${(v / 1000).toFixed(1).replace('.', ',')}k` : usd(v));
+const corto = (v: number | null) => (v === null ? '—' : v >= 1000 ? `US$${(v / 1000).toFixed(1).replace('.', ',')}k` : usd(v));
 
 /* Embudo estilizado: cada nivel es un trapecio que encastra con el siguiente.
    El ancho es fijo y decreciente (se lee la forma); el número manda.

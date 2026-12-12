@@ -6,7 +6,7 @@ import { PLATAFORMAS } from '@/lib/types';
 
 /**
  * Comisión de una plataforma de pago: % sobre cada cobro + fijo por cobro (USD).
- * Form-data con sesión de editor, o JSON con "Authorization: Bearer $CARGA_API_TOKEN".
+ * Form-data con sesión de admin, o JSON con "Authorization: Bearer $CARGA_API_TOKEN".
  * Body: plataforma, porcentaje (0–100), fijo (USD, opcional), desde (YYYY-MM-DD).
  */
 async function manejarPOST(req: NextRequest) {
@@ -23,7 +23,7 @@ async function manejarPOST(req: NextRequest) {
     return NextResponse.redirect(url, 303);
   };
 
-  const auth = await exigir('editor', { permitirToken: true });
+  const auth = await exigir('admin', { permitirToken: true });
   if (!auth.ok) return esForm ? volver({ error: auth.error }) : NextResponse.json({ error: auth.error }, { status: auth.status });
 
   if (!(PLATAFORMAS as string[]).includes(d.plataforma)) return volver({ error: 'Plataforma inválida' });
@@ -42,7 +42,7 @@ async function manejarPOST(req: NextRequest) {
   const { error: e2 } = await sb.from('comisiones_plataformas').delete().eq('plataforma', d.plataforma).eq('fecha_alta', desde);
   const { error: e3 } = await sb.from('comisiones_plataformas').insert({ plataforma: d.plataforma, porcentaje, fijo, fecha_alta: desde, source: 'manual', editado_por: auth.quien });
   if (e1 || e2 || e3) return volver({ error: 'No se pudo guardar. Probá de nuevo.' });
-  return volver({ ok: `${d.plataforma}: ${porcentaje}% + $${fijo} por cobro desde ${desde}` });
+  return volver({ ok: `${d.plataforma}: ${porcentaje}% + US$ ${fijo} por cobro desde ${desde}` });
 }
 
 /** Después de escribir se descarta la caché de datos, así el dashboard muestra lo nuevo al instante. */

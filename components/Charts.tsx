@@ -36,7 +36,7 @@ export const usdCorto = (v: number) => {
   if (!v) return '$0';
   const abs = Math.abs(v);
   const s = abs >= 1000 ? `${(abs / 1000).toFixed(abs >= 10000 ? 0 : 1).replace('.', ',')}k` : num(abs);
-  return `${v < 0 ? '-' : ''}$${s}`;
+  return `${v < 0 ? '-' : ''}US$${s}`;
 };
 
 type Fmt = (v: number) => string;
@@ -102,7 +102,7 @@ function EjeMeses({ labels }: { labels: string[] }) {
   );
 }
 
-/** De cada dólar facturado (cobrado), cuánto queda como Cash Collected después de ads, software y comisiones. */
+/** De cada dólar facturado (cobrado), cuánto queda como utilidad después de ads, software y comisiones. */
 export function AnilloRentabilidad({ revenue, ads, software, comisiones, setters = 0, plataformas = null, cash }: { revenue: number; ads: number; software: number | null; comisiones: number | null; setters?: number; plataformas?: number | null; cash: number }) {
   const margen = revenue > 0 ? Math.max(0, Math.min(1, cash / revenue)) : null;
   const datos = margen === null ? [{ v: 1 }] : [{ v: margen }, { v: 1 - margen }];
@@ -115,7 +115,7 @@ export function AnilloRentabilidad({ revenue, ads, software, comisiones, setters
     { nombre: 'Comisiones closers', valor: comisiones === null ? '—' : `-${usd(comisiones)}`, color: Y, clase: 'bad' },
     { nombre: 'Comisiones setters', valor: `-${usd(setters)}`, color: 'color-mix(in srgb, var(--yellow) 75%, var(--surface))', clase: 'bad' },
     { nombre: 'Plataformas', valor: plataformas === null ? '—' : `-${usd(plataformas)}`, color: 'color-mix(in srgb, var(--yellow) 50%, var(--surface))', clase: 'bad' },
-    { nombre: 'Cash Collected', valor: usd(cash), color: G, clase: cash < 0 ? 'bad' : 'ok' },
+    { nombre: 'Utilidad', valor: usd(cash), color: G, clase: cash < 0 ? 'bad' : 'ok' },
   ];
   return (
     <div className="flex flex-col items-center gap-5 sm:flex-row sm:items-center">
@@ -281,7 +281,7 @@ export function BarrasSimples({ data, series }: { data: Record<string, string | 
   );
 }
 
-/** Costos del mes a mes: Ads + Software apilados, Cash Collected como línea. */
+/** Costos del mes a mes: Ads + Software apilados, utilidad como línea. */
 export function CostosMes({ data }: { data: PuntoMensual[] }) {
   return (
     <ResponsiveContainer width="100%" height={H}>
@@ -296,7 +296,7 @@ export function CostosMes({ data }: { data: PuntoMensual[] }) {
         <Bar dataKey="software" name="Software" stackId="c" fill="color-mix(in srgb, var(--red) 50%, var(--surface))" maxBarSize={36} />
         <Bar dataKey="comisiones" name="Comisiones" stackId="c" fill={Y} maxBarSize={36} />
         <Bar dataKey="plataformas" name="Plataformas" stackId="c" fill="color-mix(in srgb, var(--yellow) 50%, var(--surface))" radius={[6, 6, 0, 0]} maxBarSize={36} />
-        <Line type="monotone" dataKey="cash" name="Cash Collected" stroke={G} strokeWidth={2} dot={{ r: 3, fill: G, strokeWidth: 0 }} />
+        <Line type="monotone" dataKey="cash" name="Utilidad" stroke={G} strokeWidth={2} dot={{ r: 3, fill: G, strokeWidth: 0 }} />
       </ComposedChart>
     </ResponsiveContainer>
   );

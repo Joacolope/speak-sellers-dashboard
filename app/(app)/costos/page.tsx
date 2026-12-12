@@ -24,6 +24,8 @@ export default async function Costos({ searchParams }: { searchParams: SearchPar
   const bundle = await getBundle();
   const sesion = await getSesion();
   const editor = puede(sesion, 'editor');
+  // Los % de comisión y las tarifas de plataformas son configuración: solo admin
+  const admin = puede(sesion, 'admin');
   const f = { ...leerFiltros(searchParams), closer: 'todos' as const, fuente: 'todas' as const };
   const meses = mesesDisponibles(bundle, f.mes);
   const { actual, anterior } = metricasConAnterior(bundle, f);
@@ -47,7 +49,7 @@ export default async function Costos({ searchParams }: { searchParams: SearchPar
       <div className="flex flex-col gap-5">
         <div>
           <div className="eyebrow">Costos</div>
-          <div className="mt-2 flex items-center gap-3"><h1 className="h1">Software y costos fijos</h1><Info><Def>Acá van los gastos del mes: herramientas, editores y comisiones de closers.</Def><Def>Las plataformas de cobro descuentan su comisión según la tarifa cargada abajo. Si no hay una cargada, se usa la de la planilla: Stripe 2,9 % + 0,30 USD, Mercado Pago 7,25 %, Hotmart 9,9 % + 0,50 USD, Wise 0,5 %, DólarApp 3 USD fijo, Payoneer 3 %, Prex 2 %, Relay y Binance sin comisión.</Def><Def>Todo esto, más los anuncios, se resta de la facturación para calcular el Cash Collected.</Def></Info></div>
+          <div className="mt-2 flex items-center gap-3"><h1 className="h1">Software y costos fijos</h1><Info><Def>Acá van los gastos del mes: herramientas, editores y comisiones de closers.</Def><Def>Las plataformas de cobro descuentan su comisión según la tarifa cargada abajo. Si no hay una cargada, se usa la de la planilla: Stripe 2,9 % + 0,30 USD, Mercado Pago 7,25 %, Hotmart 9,9 % + 0,50 USD, Wise 0,5 %, DólarApp 3 USD fijo, Payoneer 3 %, Prex 2 %, Relay y Binance sin comisión.</Def><Def>Todo esto, más los anuncios, se resta de la facturación para calcular la utilidad.</Def></Info></div>
           {ok && <div className="ok mt-3 text-[14px]">Guardado: {ok}</div>}
           {error && <div className="bad mt-3 text-[14px]">{error}</div>}
         </div>
@@ -66,12 +68,12 @@ export default async function Costos({ searchParams }: { searchParams: SearchPar
         <StatCard label="Comisiones plataformas" valor={actual.comisiones_plataformas === null ? '—' : usd(actual.comisiones_plataformas)} variacion={variacion(actual.comisiones_plataformas, anterior.comisiones_plataformas)} icono={Iconos.cash} invertir color="yellow"
           nota={actual.comisiones_plataformas === null ? 'Falta cargar la tarifa de cada plataforma' : actual.comisiones_plataformas === 0 ? 'Por ahora no se paga comisión' : undefined} />
         <StatCard label="Costos totales" valor={usd(costosTotales)} variacion={variacion(costosTotales, anteriorTotales)} icono={Iconos.cash} invertir color="red" />
-        <StatCard label="Cash Collected" valor={usd(actual.cash_collected)} variacion={variacion(actual.cash_collected, anterior.cash_collected)} icono={Iconos.revenue} color="green"
+        <StatCard label="Utilidad" valor={usd(actual.cash_collected)} variacion={variacion(actual.cash_collected, anterior.cash_collected)} icono={Iconos.revenue} color="green"
           nota={margen === null ? undefined : `Margen ${pct(margen)} sobre la facturación`} />
       </section>
 
       <section className="grid gap-5 lg:grid-cols-3">
-        <ChartCard titulo="Costos vs. Cash Collected" sub="Ads, software, comisiones (closers y setters) y plataformas vs. lo que queda (cash, verde)" icono={Iconos.tendencia} color="red" className="lg:col-span-2">
+        <ChartCard titulo="Costos vs. utilidad" sub="Ads, software, comisiones (closers y setters) y plataformas vs. lo que queda (utilidad, verde)" icono={Iconos.tendencia} color="red" className="lg:col-span-2">
           <CostosMes data={serie} />
         </ChartCard>
         <ChartCard titulo="Rentabilidad" sub={nombreMes(f.mes)} icono={Iconos.margen} color="green">
@@ -151,7 +153,7 @@ export default async function Costos({ searchParams }: { searchParams: SearchPar
               </tfoot>
             </table>
           </div>
-          {editor ? (
+          {admin ? (
             <form method="POST" action="/api/comisiones" className="flex flex-col gap-3 rounded-xl bg-[var(--surface-2)] p-4">
               <div className="text-[14px] font-medium">Cambiar % de comisión</div>
               <input type="hidden" name="mes" value={f.mes} />
@@ -192,7 +194,7 @@ export default async function Costos({ searchParams }: { searchParams: SearchPar
               </tfoot>
             </table>
           </div>
-          {editor ? (
+          {admin ? (
             <form method="POST" action="/api/plataformas" className="flex flex-col gap-3 rounded-xl bg-[var(--surface-2)] p-4">
               <div className="text-[14px] font-medium">Cambiar tarifa de una plataforma</div>
               <input type="hidden" name="mes" value={f.mes} />
