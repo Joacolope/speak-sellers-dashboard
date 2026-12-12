@@ -2,6 +2,7 @@ import type { Agenda, Closer, Cobranza, Filtros, Funnel, RawBundle } from './typ
 import { CLOSERS, CLOSER_POR_DEFECTO, FUNNELS, funnelDeLead } from './types';
 import { comoAgendoPorUtm } from './origen';
 import { periodoAnterior } from './filtros';
+import { paisPorPrefijo } from './paises';
 import { costosDelMes } from './costos';
 import { comisionesDelMes } from './comisiones';
 import { comisionesPlataformasDelMes } from './plataformas';
@@ -632,7 +633,7 @@ export function acumuladoAnual(b: RawBundle, f: Filtros) {
 export function ventasPorPais(b: RawBundle, f: Filtros): { pais: string; ventas: number; cash: number }[] {
   const map = new Map<string, { ventas: number; cash: number }>();
   for (const a of agendasDelMes(b, f).filter(esVenta)) {
-    const k = a.lead?.pais ?? 'Sin país';
+    const k = a.lead?.pais || paisPorPrefijo(a.lead?.telefono) || 'Sin país';
     const cur = map.get(k) ?? { ventas: 0, cash: 0 };
     cur.ventas++;
     cur.cash += a.cash_collected ?? 0;

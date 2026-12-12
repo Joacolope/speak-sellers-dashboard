@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { CLOSER_POR_DEFECTO, type Closer } from '../types';
 import { CLIENTE, ids } from '../cliente';
+import { paisPorPrefijo } from '../paises';
 
 const BASE = 'https://services.leadconnectorhq.com';
 const VERSION = '2021-07-28';
@@ -115,20 +116,7 @@ function formulario(c: GhlContact | null, nombres: Map<string, string>) {
   return out;
 }
 
-/** Código de país del teléfono → país. Acepta "+54 9 11…", "54911…" o "0054…". */
-const PREFIJOS: [string, string][] = [
-  ['598', 'Uruguay'], ['595', 'Paraguay'], ['593', 'Ecuador'], ['591', 'Bolivia'],
-  ['507', 'Panamá'], ['506', 'Costa Rica'], ['505', 'Nicaragua'], ['504', 'Honduras'], ['503', 'El Salvador'], ['502', 'Guatemala'],
-  ['54', 'Argentina'], ['52', 'México'], ['56', 'Chile'], ['57', 'Colombia'], ['51', 'Perú'], ['58', 'Venezuela'],
-  ['53', 'Cuba'], ['34', 'España'], ['39', 'Italia'], ['49', 'Alemania'], ['44', 'Reino Unido'], ['1', 'EE. UU.'],
-];
-export function paisPorPrefijo(tel?: string | null): string | null {
-  if (!tel) return null;
-  const limpio = tel.replace(/[^\d+]/g, '');
-  if (!limpio.startsWith('+') && !limpio.startsWith('00')) return null; // sin código de país no se adivina
-  const t = limpio.replace(/^(\+|00)/, '');
-  return PREFIJOS.find(([p]) => t.startsWith(p))?.[1] ?? null;
-}
+export { paisPorPrefijo } from '../paises';
 
 function estadoAAsistio(estado: string): 'Asistió' | 'No show' | 'Canceló' | 'Pendiente' {
   switch (estado) {

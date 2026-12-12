@@ -4,7 +4,7 @@ import { refrescarDatos } from '@/lib/data';
 import { supabase } from '@/lib/supabase';
 import { exigir } from '@/lib/auth';
 import { CLOSERS, PLATAFORMAS } from '@/lib/types';
-import { paisPorPrefijo } from '@/lib/sync/ghl';
+import { paisPorPrefijo } from '@/lib/paises';
 
 const FUENTES = ['Instagram', 'WhatsApp', 'Webinar', 'YouTube', 'Referido', 'Otro'];
 const CLOSERS_OK: string[] = CLOSERS;

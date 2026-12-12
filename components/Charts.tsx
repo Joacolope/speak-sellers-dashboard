@@ -23,6 +23,7 @@ const MUTED = 'var(--chart-muted)';
 const H = 220;
 const tick = { fontSize: 11, fill: 'var(--chart-axis)', fontFamily: 'var(--font-inter)' };
 const valor = { fontSize: 11, fill: 'var(--text-muted)', fontFamily: 'var(--font-inter)' };
+const valorChico = { ...valor, fontSize: 10 };
 const leyenda = {
   verticalAlign: 'top' as const,
   align: 'left' as const,
@@ -32,11 +33,12 @@ const leyenda = {
   formatter: (v: string) => <span style={{ color: 'var(--text-muted)' }}>{v}</span>,
 };
 
+/** Montos cortos para ejes y etiquetas de barras ("30k", "1,5k"): el US$ completo va en el tooltip. */
 export const usdCorto = (v: number) => {
-  if (!v) return '$0';
+  if (!v) return '0';
   const abs = Math.abs(v);
-  const s = abs >= 1000 ? `${(abs / 1000).toFixed(abs >= 10000 ? 0 : 1).replace('.', ',')}k` : num(abs);
-  return `${v < 0 ? '-' : ''}US$${s}`;
+  const s = abs >= 1000 ? `${(abs / 1000).toFixed(abs >= 10000 ? 0 : 1).replace('.', ',').replace(/,0$/, '')}k` : num(Math.round(abs));
+  return `${v < 0 ? '-' : ''}${s}`;
 };
 
 type Fmt = (v: number) => string;
@@ -118,29 +120,29 @@ export function AnilloRentabilidad({ revenue, ads, software, comisiones, setters
     { nombre: 'Utilidad', valor: usd(cash), color: G, clase: cash < 0 ? 'bad' : 'ok' },
   ];
   return (
-    <div className="flex flex-col items-center gap-5 sm:flex-row sm:items-center">
-      <div className="relative h-[156px] w-[156px] shrink-0">
+    <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-center">
+      <div className="relative h-[124px] w-[124px] shrink-0">
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
-            <Pie data={[{ v: 1 }]} dataKey="v" innerRadius={60} outerRadius={72} startAngle={90} endAngle={-270} fill="var(--surface-2)" stroke="none" isAnimationActive={false} />
-            <Pie data={datos} dataKey="v" innerRadius={60} outerRadius={72} startAngle={90} endAngle={-270} cornerRadius={8} stroke="none">
+            <Pie data={[{ v: 1 }]} dataKey="v" innerRadius={48} outerRadius={58} startAngle={90} endAngle={-270} fill="var(--surface-2)" stroke="none" isAnimationActive={false} />
+            <Pie data={datos} dataKey="v" innerRadius={48} outerRadius={58} startAngle={90} endAngle={-270} cornerRadius={8} stroke="none">
               {datos.map((_, i) => <Cell key={i} fill={i === 0 && margen !== null ? colorMargen : 'transparent'} />)}
             </Pie>
           </PieChart>
         </ResponsiveContainer>
         <div className="absolute inset-0 flex flex-col items-center justify-center">
-          <div className="metric !text-[32px]" style={{ color: margen === null ? undefined : colorMargen === Y ? 'var(--yellow-ink)' : colorMargen === G ? 'var(--green-ink)' : 'var(--red-ink)' }}>{margen === null ? '—' : `${Math.round(margen * 100)}%`}</div>
+          <div className="metric !text-[26px]" style={{ color: margen === null ? undefined : colorMargen === Y ? 'var(--yellow-ink)' : colorMargen === G ? 'var(--green-ink)' : 'var(--red-ink)' }}>{margen === null ? '—' : `${Math.round(margen * 100)}%`}</div>
           <div className="text-[12px] text-text-disabled">Margen</div>
         </div>
       </div>
-      <ul className="flex w-full min-w-0 flex-col gap-2.5 whitespace-nowrap text-[13px]">
+      <ul className="flex w-full min-w-0 flex-col gap-2 text-[12.5px]">
         {items.map((it) => (
           <li key={it.nombre} className="flex items-center justify-between gap-3">
-            <span className="flex items-center gap-2 text-text-muted">
-              <span className="inline-block h-2 w-3 rounded-[2px]" style={{ background: it.color }} />
+            <span className="flex min-w-0 items-center gap-2 truncate text-text-muted">
+              <span className="inline-block h-2 w-3 shrink-0 rounded-[2px]" style={{ background: it.color }} />
               {it.nombre}
             </span>
-            <span className={`tabular-nums ${it.clase || 'text-text'}`}>{it.valor}</span>
+            <span className={`shrink-0 whitespace-nowrap tabular-nums ${it.clase || 'text-text'}`}>{it.valor}</span>
           </li>
         ))}
         {(software === null || comisiones === null || plataformas === null) && (
@@ -169,15 +171,15 @@ export function BarrasMes({
       <BarChart data={data} margin={{ top: 18, right: 4, left: 0, bottom: 0 }} barGap={3}>
         {grid}
         <XAxis dataKey="label" tick={tick} axisLine={false} tickLine={false} dy={6} />
-        <YAxis tick={tick} axisLine={false} tickLine={false} width={formato === 'usd' ? 48 : 30} tickFormatter={(v) => (formato === 'usd' ? usdCorto(v) : `${v}x`)} />
+        <YAxis tick={tick} axisLine={false} tickLine={false} width={formato === 'usd' ? 38 : 30} tickFormatter={(v) => (formato === 'usd' ? usdCorto(v) : `${v}x`)} />
         <ReferenceLine y={0} stroke="var(--chart-axis)" strokeOpacity={0.3} />
         <Tooltip content={<Pill fmt={f} />} cursor={{ fill: 'var(--surface-2)' }} />
         <Legend {...leyenda} />
         <Bar dataKey={a.key as string} name={a.nombre} fill={COLOR[a.color ?? 'green']} radius={[4, 4, 0, 0]} maxBarSize={22}>
-          <LabelList dataKey={a.key as string} position="top" formatter={etiqueta} style={valor} />
+          <LabelList dataKey={a.key as string} position="top" formatter={etiqueta} style={valorChico} />
         </Bar>
         <Bar dataKey={b.key as string} name={b.nombre} fill={COLOR[b.color ?? 'blue']} radius={[4, 4, 0, 0]} maxBarSize={22}>
-          <LabelList dataKey={b.key as string} position="top" formatter={etiqueta} style={valor} />
+          <LabelList dataKey={b.key as string} position="top" formatter={etiqueta} style={valorChico} />
         </Bar>
       </BarChart>
     </ResponsiveContainer>
@@ -220,7 +222,7 @@ export function VentasPorPais({ data }: { data: { pais: string; ventas: number }
     <ResponsiveContainer width="100%" height={alto}>
       <BarChart data={data} layout="vertical" margin={{ top: 0, right: 28, left: 0, bottom: 0 }}>
         <XAxis type="number" hide allowDecimals={false} />
-        <YAxis type="category" dataKey="pais" tick={{ ...tick, fill: 'var(--text)', fontSize: 13 }} axisLine={false} tickLine={false} width={84} />
+        <YAxis type="category" dataKey="pais" tick={{ ...tick, fill: 'var(--text)', fontSize: 13 }} axisLine={false} tickLine={false} width={112} />
         <Tooltip content={<Pill />} cursor={false} />
         <Bar dataKey="ventas" name="Ventas" fill={G} radius={6} barSize={12} background={{ fill: 'var(--surface-2)', radius: 6 }}>
           <LabelList dataKey="ventas" position="right" style={{ ...valor, fill: 'var(--text)' }} />
@@ -288,7 +290,7 @@ export function CostosMes({ data }: { data: PuntoMensual[] }) {
       <ComposedChart data={data} margin={{ top: 18, right: 12, left: 0, bottom: 0 }}>
         {grid}
         <XAxis dataKey="label" tick={tick} axisLine={false} tickLine={false} dy={6} />
-        <YAxis tick={tick} axisLine={false} tickLine={false} tickFormatter={usdCorto} width={48} />
+        <YAxis tick={tick} axisLine={false} tickLine={false} tickFormatter={usdCorto} width={38} />
         <ReferenceLine y={0} stroke="var(--chart-axis)" strokeOpacity={0.3} />
         <Tooltip content={<Pill fmt={(v) => usd(v, 2)} />} cursor={{ fill: 'var(--surface-2)' }} />
         <Legend {...leyenda} />
