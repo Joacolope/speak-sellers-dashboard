@@ -97,7 +97,7 @@ export default async function Marketing({ searchParams }: { searchParams: { ok?:
     <>
       {bundle.demo && <DemoBanner />}
       <div className="flex flex-col gap-3">
-        <div className="eyebrow">Marketing</div>
+        <div className="eyebrow">Trazabilidad</div>
         <div className="flex items-center gap-3"><h1 className="h1">Ángulos de comunicación</h1><Info><Def>Muestra qué mensajes usa el contenido orgánico, en qué etapa del embudo va cada uno y cuáles terminan en ventas.</Def><Def>Los ángulos de los anuncios del webinar están aparte, en Anuncios.</Def></Info></div>
         {searchParams.ok && <div className="ok text-[14px]">{searchParams.ok}</div>}
         {searchParams.error && <div className="bad text-[14px]">{searchParams.error}</div>}

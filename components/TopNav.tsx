@@ -11,10 +11,10 @@ const SECCIONES = [
   { href: '/setter', label: 'Setting' },
   { href: '/cobranzas', label: 'Cobranzas' },
   { href: '/metricas', label: 'Métricas' },
-  { href: '/puntos-de-contacto', label: 'Trazabilidad' },
+  { href: '/puntos-de-contacto', label: 'Contactos' },
   { href: '/anuncios', label: 'Anuncios' },
   { href: '/organico', label: 'Orgánico' },
-  { href: '/marketing', label: 'Marketing' },
+  { href: '/marketing', label: 'Trazabilidad' },
   { href: '/costos', label: 'Costos' },
 ];
 

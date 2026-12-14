@@ -217,7 +217,7 @@ export default async function PuntosDeContacto({ searchParams }: { searchParams:
       {bundle.demo && <DemoBanner />}
       <div className="flex flex-col gap-6">
         <div>
-          <div className="eyebrow">Trazabilidad</div>
+          <div className="eyebrow">Contactos</div>
           <h1 className="h1 mt-2">De dónde vienen las ventas</h1>
         </div>
         <Suspense>
@@ -230,7 +230,7 @@ export default async function PuntosDeContacto({ searchParams }: { searchParams:
         eyebrow="Ingeniería inversa"
         titulo={`${num(compradores.length)}${compradores.length !== ventasDelPeriodo.length ? ` de ${num(ventasDelPeriodo.length)}` : ''} ventas · ${usd(compradores.reduce((s, a) => s + (a.cash_collected ?? 0), 0))} cobrados`}
         aside={sinChat > 0 ? <span className="tag tag-gray">{num(sinChat)} sin conversación de ManyChat</span> : undefined}
-        info={<><Def t="Nos sigue desde y piezas">salen de las etiquetas de ManyChat: &quot;Nuevo Seguidor…&quot; y las que empiezan con una fecha.</Def><Def t="Link a Instagram">se busca entre los reels publicados ese día.</Def><Def t="Etapa (TOFU, MOFU, BOFU)">es la del ángulo de Marketing de esa pieza.</Def><Def t="Primer DM">el día en que el contacto se creó en ManyChat.</Def><Def t="Actualización">cada mañana, para las ventas que tienen cargada su conversación de ManyChat.</Def></>}
+        info={<><Def t="Nos sigue desde y piezas">salen de las etiquetas de ManyChat: &quot;Nuevo Seguidor…&quot; y las que empiezan con una fecha.</Def><Def t="Link a Instagram">se busca entre los reels publicados ese día.</Def><Def t="Etapa (TOFU, MOFU, BOFU)">es la del ángulo de Trazabilidad de esa pieza.</Def><Def t="Primer DM">el día en que el contacto se creó en ManyChat.</Def><Def t="Actualización">cada mañana, para las ventas que tienen cargada su conversación de ManyChat.</Def></>}
       >
         {ventasDelPeriodo.length > 0 && (
           <div className="flex flex-col gap-3">
