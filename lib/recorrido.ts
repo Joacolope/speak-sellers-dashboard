@@ -81,12 +81,13 @@ export function piezasDelLead(lead: Lead | null | undefined, reels: OrganicoPiez
  * Primera y última pieza del recorrido de una venta. Se toman las anteriores a la compra;
  * si todas son posteriores (el lead siguió comentando después de comprar), se avisa con `despues`.
  */
-export function primeraYUltima(piezas: PiezaDelLead[], fechaCompra: string): { primera: PiezaDelLead | null; ultima: PiezaDelLead | null; total: number; despues: boolean } {
+export function primeraYUltima(piezas: PiezaDelLead[], fechaCompra: string): { primera: PiezaDelLead | null; ultima: PiezaDelLead | null; medio: PiezaDelLead[]; total: number; despues: boolean } {
   const antes = piezas.filter((p) => p.fecha <= fechaCompra.slice(0, 10));
   const lista = antes.length ? antes : piezas;
   return {
     primera: lista[0] ?? null,
     ultima: lista.length > 1 ? lista[lista.length - 1] : null,
+    medio: lista.slice(1, -1),
     total: lista.length,
     despues: !antes.length && piezas.length > 0,
   };

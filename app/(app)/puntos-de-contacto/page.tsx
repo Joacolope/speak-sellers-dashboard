@@ -121,6 +121,27 @@ const Paso = ({ nombre, tramo, n }: { nombre: string; tramo?: string; n?: number
 );
 
 const TAG_ETAPA = { TOFU: 'tag-blue', MOFU: 'tag-yellow', BOFU: 'tag-green' } as const;
+const COLOR_ETAPA = { TOFU: 'var(--blue)', MOFU: 'var(--yellow)', BOFU: 'var(--green)' } as const;
+
+/** Etapas por las que pasó el lead hasta agendar (TOFU → MOFU → BOFU), sin repetir la misma seguida. */
+function etapasDe(pu: ReturnType<typeof primeraYUltima>): (keyof typeof TAG_ETAPA)[] {
+  return [pu.primera, ...pu.medio, pu.ultima].map((x) => x?.etapa).filter((e): e is NonNullable<typeof e> => Boolean(e))
+    .filter((e, i, arr) => i === 0 || arr[i - 1] !== e);
+}
+
+/** El recorrido bien visible: una etiqueta de color por etapa, con flechas. */
+function CaminoEtapas({ etapas }: { etapas: (keyof typeof TAG_ETAPA)[] }) {
+  return (
+    <div className="flex flex-wrap items-center gap-1.5">
+      {etapas.map((e, i) => (
+        <span key={i} className="flex items-center gap-1.5">
+          {i > 0 && <span className="text-text-disabled">→</span>}
+          <span className={`tag ${TAG_ETAPA[e]}`}>{e}</span>
+        </span>
+      ))}
+    </div>
+  );
+}
 
 function Pieza({ rotulo, p }: { rotulo: string; p: PiezaDelLead }) {
   return (
@@ -171,6 +192,15 @@ export default async function PuntosDeContacto({ searchParams }: { searchParams:
   const dueños = reelsConDueño(bundle.leads, bundle.piezas);
   const porOrigen = agrupar(compradores, origenSinUtm, (a) => COLOR_ORIGEN[origenSinUtm(a)]);
   const porAgenda = agrupar(compradores, comoAgendo);
+  const recorridoDe = (a: Agenda): string => {
+    const pu = primeraYUltima(piezasDelLead(a.lead, bundle.piezas, bundle.angulos, dueños), a.fecha_agendada ?? a.fecha_llamada);
+    const e = etapasDe(pu);
+    return e.length ? e.join(' → ') : pu.primera ? 'Reels sin etapa' : 'Sin reel comentado';
+  };
+  const porRecorrido = agrupar(compradores, recorridoDe, (a) => {
+    const e = recorridoDe(a).split(' → ').pop() as keyof typeof COLOR_ETAPA;
+    return COLOR_ETAPA[e] ?? 'var(--text-disabled)';
+  });
   const porSetter = agrupar(compradores, (a) => { const s = huboSetter(a); return s === null ? 'Sin dato' : s ? 'Con setter' : 'Sin setter'; });
 
   // Días desde el primer DM (alta en ManyChat) hasta la llamada donde compró
@@ -246,10 +276,11 @@ export default async function PuntosDeContacto({ searchParams }: { searchParams:
         )}
         {compradores.length ? (
           <>
-            <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-5">
+            <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
               <Reparto titulo="Por origen" ayuda="De dónde salió el lead · ventas y cobrado" grupos={porOrigen} />
               <Reparto titulo="Cómo agendó" ayuda="Setting = sin UTM · Link en bio = con UTM de Instagram" grupos={porAgenda} />
               <Reparto titulo="Setter" ayuda="Si hubo conversación con el setter antes de agendar" grupos={porSetter} />
+              <Reparto titulo="Recorrido hasta agendar" ayuda="Etapas de los reels que comentó, en orden · el color es la última" grupos={porRecorrido} />
               <div className="card flex flex-col gap-2">
                 <div className="text-[15px] text-text">Del primer DM a la agenda</div>
                 <div className="metric">{medAgenda === null ? '—' : `${num(Math.round(medAgenda))} días`}</div>
@@ -328,10 +359,27 @@ export default async function PuntosDeContacto({ searchParams }: { searchParams:
                         <td>{setter === null ? <span className="text-text-disabled">—</span> : setter ? 'Sí' : 'No'}</td>
                         <td className="min-w-[420px] whitespace-normal">
                           <div className="flex flex-col gap-3">
+                            {etapasDe(pu).length > 0 && <CaminoEtapas etapas={etapasDe(pu)} />}
                             {pu.primera && l?.fuente === 'Referido' && <div><span className="tag tag-yellow" title="Llegó recomendado por alguien: las piezas que comentó suman, pero no explican solas la venta">Vino referido: el reel no explica toda la venta</span></div>}
                             {pu.primera && <Pieza rotulo={pu.ultima ? 'Primera' : 'Única pieza'} p={pu.primera} />}
                             {pu.ultima && <Pieza rotulo="Última antes de agendar" p={pu.ultima} />}
-                            {pu.total > 2 && <div className="text-[12px] text-text-disabled" title={piezas.map((x) => `${fechaCorta(x.fecha)} ${x.nombre}`).join(' · ')}>+ {num(pu.total - 2)} en el medio</div>}
+                            {pu.medio.length > 0 && (
+                              <div className="flex flex-col gap-1">
+                                <div className="text-[11px] uppercase tracking-wide text-text-disabled">En el medio ({num(pu.medio.length)})</div>
+                                <div className="flex flex-col gap-1 text-[13px]">
+                                  {pu.medio.map((x) => (
+                                    <div key={x.fecha + x.nombre} className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                                      {x.etapa && <span className={`tag ${TAG_ETAPA[x.etapa]}`}>{x.etapa}</span>}
+                                      {x.url
+                                        ? <a className="text-text hover:underline" href={x.url} target="_blank" rel="noopener noreferrer">{x.nombre} ↗</a>
+                                        : <span className="text-text">{x.nombre}</span>}
+                                      <span className="text-text-disabled">{fechaCorta(x.fecha)}</span>
+                                    </div>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+
                             {pu.despues && <div className="text-[12px] text-text-disabled">Las comentó después de comprar.</div>}
                             {l?.recorrido && <div className="text-[13px] text-text-muted">{l.recorrido}</div>}
                             {!pu.primera && (
