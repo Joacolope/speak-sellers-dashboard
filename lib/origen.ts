@@ -36,7 +36,7 @@ export function nombreUtm(valor: string): { nombre: string; origen: Origen } {
 /** GoHighLevel completa la fuente con estos valores genéricos cuando el link no traía UTM: no cuentan como UTM. */
 const FUENTE_GENERICA = /^(social media|direct traffic|organic search|paid social|paid search|referral|email|display|other|unknown)$/i;
 
-type UtmsDeLead = { utm_source?: string | null; utm_medium?: string | null; utm_campaign?: string | null; utm_content?: string | null };
+type UtmsDeLead = { utm_source?: string | null; utm_medium?: string | null; utm_campaign?: string | null; utm_content?: string | null; funnel?: string | null; fuente?: string | null };
 
 /**
  * Cómo agendó un lead, según el link:
@@ -47,6 +47,8 @@ export function comoAgendoPorUtm(l?: UtmsDeLead | null): { nombre: string; color
   const limpio = (v?: string | null) => (v ?? '').trim();
   const fuente = FUENTE_GENERICA.test(limpio(l?.utm_source)) ? '' : limpio(l?.utm_source);
   const valores = [fuente, limpio(l?.utm_medium), limpio(l?.utm_campaign), limpio(l?.utm_content)].filter(Boolean);
+  // Sin UTM pero del webinar (agendó desde el grupo o con un link viejo): no lo agendó el setter
+  if (!valores.length && /webinar/i.test(`${l?.funnel ?? ''} ${l?.fuente ?? ''}`)) return { nombre: 'Webinar', color: COLOR_ORIGEN.Webinar, sinUtm: true, codigo: null };
   if (!valores.length) return { nombre: 'Setting', color: 'var(--ig)', sinUtm: true, codigo: null };
   const { nombre, origen } = nombreUtm(limpio(l?.utm_campaign) || limpio(l?.utm_content) || fuente || limpio(l?.utm_medium));
   return { nombre, color: nombre === 'Link en bio' ? 'var(--blue)' : COLOR_ORIGEN[origen], sinUtm: false, codigo: valores.join(' · ') };

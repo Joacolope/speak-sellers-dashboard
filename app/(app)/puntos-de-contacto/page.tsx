@@ -178,6 +178,11 @@ export default async function PuntosDeContacto({ searchParams }: { searchParams:
     .filter((a) => a.lead?.manychat_desde)
     .map((a) => Math.max(0, Math.round((Date.parse(a.fecha_llamada) - Date.parse(a.lead!.manychat_desde!)) / 86400000)));
   const med = promedio(diasHastaCompra);
+  // Time to book: del primer DM al día en que agendó
+  const diasHastaAgenda = compradores
+    .filter((a) => a.lead?.manychat_desde && a.fecha_agendada)
+    .map((a) => Math.max(0, Math.round((Date.parse(a.fecha_agendada!) - Date.parse(a.lead!.manychat_desde!)) / 86400000)));
+  const medAgenda = promedio(diasHastaAgenda);
   const rapidas = diasHastaCompra.filter((d) => d <= 14).length;
 
   // Qué tocaron los que compraron: piezas (etiquetas con fecha), aperturas y material que se les mandó
@@ -241,10 +246,17 @@ export default async function PuntosDeContacto({ searchParams }: { searchParams:
         )}
         {compradores.length ? (
           <>
-            <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">
+            <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-5">
               <Reparto titulo="Por origen" ayuda="De dónde salió el lead · ventas y cobrado" grupos={porOrigen} />
               <Reparto titulo="Cómo agendó" ayuda="Setting = sin UTM · Link en bio = con UTM de Instagram" grupos={porAgenda} />
               <Reparto titulo="Setter" ayuda="Si hubo conversación con el setter antes de agendar" grupos={porSetter} />
+              <div className="card flex flex-col gap-2">
+                <div className="text-[15px] text-text">Del primer DM a la agenda</div>
+                <div className="metric">{medAgenda === null ? '—' : `${num(Math.round(medAgenda))} días`}</div>
+                <div className="text-[13px] text-text-disabled">
+                  {medAgenda === null ? 'Falta el dato de ManyChat o la fecha de agenda.' : `Time to book · promedio de ${num(diasHastaAgenda.length)} ventas`}
+                </div>
+              </div>
               <div className="card flex flex-col gap-2">
                 <div className="text-[15px] text-text">Del primer DM a la compra</div>
                 <div className="metric">{med === null ? '—' : `${num(Math.round(med))} días`}</div>
@@ -278,7 +290,7 @@ export default async function PuntosDeContacto({ searchParams }: { searchParams:
                     const l = a.lead;
                     const t = leerTags(tagsDeLaVenta(l));
                     const piezas = piezasDelLead(l, bundle.piezas, bundle.angulos, dueños);
-                    const pu = primeraYUltima(piezas, a.fecha_llamada);
+                    const pu = primeraYUltima(piezas, a.fecha_agendada ?? a.fecha_llamada);
                     const sigue = l?.seguidor_desde?.slice(0, 7) ?? t.seguidorDesde;
                     const setter = huboSetter(a);
                     const origen = origenSinUtm(a);
@@ -318,7 +330,7 @@ export default async function PuntosDeContacto({ searchParams }: { searchParams:
                           <div className="flex flex-col gap-3">
                             {pu.primera && l?.fuente === 'Referido' && <div><span className="tag tag-yellow" title="Llegó recomendado por alguien: las piezas que comentó suman, pero no explican solas la venta">Vino referido: el reel no explica toda la venta</span></div>}
                             {pu.primera && <Pieza rotulo={pu.ultima ? 'Primera' : 'Única pieza'} p={pu.primera} />}
-                            {pu.ultima && <Pieza rotulo="Última antes de comprar" p={pu.ultima} />}
+                            {pu.ultima && <Pieza rotulo="Última antes de agendar" p={pu.ultima} />}
                             {pu.total > 2 && <div className="text-[12px] text-text-disabled" title={piezas.map((x) => `${fechaCorta(x.fecha)} ${x.nombre}`).join(' · ')}>+ {num(pu.total - 2)} en el medio</div>}
                             {pu.despues && <div className="text-[12px] text-text-disabled">Las comentó después de comprar.</div>}
                             {l?.recorrido && <div className="text-[13px] text-text-muted">{l.recorrido}</div>}

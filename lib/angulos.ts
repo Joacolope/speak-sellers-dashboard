@@ -81,11 +81,6 @@ export function cruzarAngulos(b: RawBundle): Map<string, CruceAngulo> {
         c.listaReels.push({ titulo: r.titulo ?? 'Reel', url: r.url ?? null, views: r.views ?? 0 });
       }
       c.listaReels.sort((x, y) => y.views - x.views);
-      // Piezas donde se habló del ángulo (los webinars no van: no son piezas de contenido)
-      if (organico && !/webinar/.test(norm(a.nombre))) {
-        for (const p of todasLasPiezas.values()) if (toca(p.nombre) && !/webinar/.test(norm(p.nombre))) c.piezas.push(p);
-        c.piezas.sort((x, y) => y.fecha.localeCompare(x.fecha));
-      }
       for (const ag of b.agendas) {
         const l = ag.lead;
         const webinar = vinoPorWebinar(l);
@@ -103,7 +98,17 @@ export function cruzarAngulos(b: RawBundle): Map<string, CruceAngulo> {
         c.agendas++;
         c.idsAgendas.push(ag.id);
         for (const t of coinciden) if (!c.etiquetas.includes(t)) c.etiquetas.push(t);
+        // Piezas de este ángulo que comentó alguien que después agendó (no todas las veces que se habló del tema)
+        if (organico && !/webinar/.test(norm(a.nombre))) {
+          for (const p of piezasDelLead(l, b.piezas, [], dueños)) {
+            if (!toca(p.nombre) || /webinar/.test(norm(p.nombre))) continue;
+            const k = `${p.fecha}|${norm(p.nombre)}`;
+            const pieza = todasLasPiezas.get(k) ?? { fecha: p.fecha, nombre: p.nombre, url: p.url };
+            if (!c.piezas.some((x) => `${x.fecha}|${norm(x.nombre)}` === k)) c.piezas.push(pieza);
+          }
+        }
       }
+      c.piezas.sort((x, y) => y.fecha.localeCompare(x.fecha));
     }
     out.set(a.id, c);
   }

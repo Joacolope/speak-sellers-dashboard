@@ -57,7 +57,7 @@ function Evidencia({ a, c }: { a: Angulo; c: CruceAngulo }) {
         <Fila titulo="Etiquetas de ManyChat">{c.etiquetas.map((t) => <span key={t} className="tag tag-gray">{t}</span>)}</Fila>
       )}
       {c.piezas.length > 0 && (
-        <Fila titulo="Piezas de contenido">
+        <Fila titulo="Reels que trajeron agendas">
           {c.piezas.map((p) => {
             const txt = `${p.fecha.slice(8, 10)}/${p.fecha.slice(5, 7)}/${p.fecha.slice(2, 4)} ${p.nombre}`;
             return p.url
@@ -66,9 +66,9 @@ function Evidencia({ a, c }: { a: Angulo; c: CruceAngulo }) {
           })}
         </Fila>
       )}
-      {c.listaReels.length > 0 && (
-        <Fila titulo="Reels">
-          {c.listaReels.slice(0, 6).map((r, i) => r.url
+      {c.piezas.length === 0 && c.listaReels.length > 0 && (
+        <Fila titulo="Reels del tema (todavía sin agendas)">
+          {c.listaReels.slice(0, 3).map((r, i) => r.url
             ? <a key={i} className="text-[var(--accent)] hover:underline" href={r.url} target="_blank" rel="noopener noreferrer">{r.titulo.slice(0, 48)} · {num(r.views)} views ↗</a>
             : <span key={i} className="text-text-muted">{r.titulo.slice(0, 48)} · {num(r.views)} views</span>)}
         </Fila>
