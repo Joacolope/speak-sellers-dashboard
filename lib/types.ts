@@ -73,6 +73,8 @@ export interface Lead {
   socio_manychat_url?: string | null;
   socio_email?: string | null;
   socio_manychat_tags?: string[] | null;
+  /** Etiquetas de ManyChat de después de la compra: no cuentan para atribuir la venta. */
+  tags_post_compra?: string[] | null;
   /** Primer contacto con la cuenta por DM (alta en ManyChat) */
   manychat_desde?: string | null;
   manychat_ultima?: string | null;

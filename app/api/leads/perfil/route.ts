@@ -17,6 +17,7 @@ const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,
  * El nombre tiene que coincidir completo (sin importar tildes ni mayúsculas).
  * Solo completa campos vacíos, salvo que el lead venga con "pisar": true. La nota se agrega una sola vez.
  * Trazabilidad de la venta: fuente, seguidor_desde (AAAA-MM-DD), como_agendo, intervino_setter (true/false), recorrido.
+ * "post_compra": "<etiqueta de ManyChat tal cual>" marca algo que hizo después de comprar: deja de contar para atribuir la venta.
  */
 async function manejarPOST(req: NextRequest) {
   const auth = await exigir('editor', { permitirToken: true });
@@ -26,7 +27,7 @@ async function manejarPOST(req: NextRequest) {
   if (!lista.length) return NextResponse.json({ error: 'Mandá { leads: [...] }' }, { status: 400 });
 
   const sb = supabase();
-  const { data: todos, error } = await sb.from('leads').select('id, nombre, notas, intervino_setter, instagram, ' + CAMPOS.join(', '));
+  const { data: todos, error } = await sb.from('leads').select('id, nombre, notas, intervino_setter, instagram, tags_post_compra, ' + CAMPOS.join(', '));
   if (error) return NextResponse.json({ error: 'No se pudo leer los leads' }, { status: 500 });
   const porNombre = new Map<string, Record<string, unknown>[]>();
   for (const l of (todos ?? []) as unknown as Record<string, unknown>[]) {
@@ -60,6 +61,10 @@ async function manejarPOST(req: NextRequest) {
     for (const c of ['manychat_desde', 'manychat_ultima'] as const) {
       if (typeof item[c] === 'string' && Number.isFinite(Date.parse(item[c] as string))) patch[c] = new Date(item[c] as string).toISOString();
     }
+    // post_compra: una etiqueta de ManyChat de algo que hizo después de comprar; deja de contar para atribuir la venta
+    const post = typeof item.post_compra === 'string' ? item.post_compra.trim().slice(0, 120) : '';
+    const yaPost = Array.isArray(lead.tags_post_compra) ? (lead.tags_post_compra as string[]) : [];
+    if (post && !yaPost.includes(post)) patch.tags_post_compra = [...yaPost, post];
     // Cambio de nombre (p. ej. una venta de dos socias: "Alejandra y Cristina"). GoHighLevel no lo pisa después.
     const nuevo = typeof item.nuevo_nombre === 'string' ? item.nuevo_nombre.trim().replace(/\s+/g, ' ').slice(0, 120) : '';
     if (nuevo.length >= 3 && nuevo !== lead.nombre) { patch.nombre = nuevo; patch.nombre_fijo = true; }

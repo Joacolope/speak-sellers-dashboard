@@ -686,6 +686,8 @@ alter default privileges in schema public revoke all on functions from anon;
 alter table leads add column if not exists socio_nombre text;
 alter table leads add column if not exists socio_manychat_url text;
 alter table leads add column if not exists socio_manychat_tags text[];
+-- Etiquetas de ManyChat de algo que el lead hizo después de comprar (p. ej. comentó un reel): no cuentan para atribuir la venta.
+alter table leads add column if not exists tags_post_compra text[];
 alter table leads add column if not exists socio_email text;
 -- El nombre se corrigió a mano (p. ej. GoHighLevel lo trae mal escrito): el sync no lo vuelve a pisar
 alter table leads add column if not exists nombre_fijo boolean not null default false;

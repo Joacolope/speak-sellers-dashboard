@@ -35,8 +35,10 @@ function mesDeTexto(texto: string, hoy: Date): string | null {
 }
 
 /** Etiquetas de ManyChat de una venta: las del lead y las de su socio/a, si compraron juntos. */
-export function tagsDeLaVenta(l: { manychat_tags?: string[] | null; socio_manychat_tags?: string[] | null } | null | undefined): string[] {
-  return Array.from(new Set([...(l?.manychat_tags ?? []), ...(l?.socio_manychat_tags ?? [])]));
+export function tagsDeLaVenta(l: { manychat_tags?: string[] | null; socio_manychat_tags?: string[] | null; tags_post_compra?: string[] | null } | null | undefined): string[] {
+  // Las de después de la compra (p. ej. comentó un reel ya siendo alumno) no explican la venta
+  const despues = new Set((l?.tags_post_compra ?? []).map((t) => t.trim().toLowerCase()));
+  return Array.from(new Set([...(l?.manychat_tags ?? []), ...(l?.socio_manychat_tags ?? [])])).filter((t) => !despues.has(t.trim().toLowerCase()));
 }
 
 export function leerTags(tags: string[] | null | undefined, hoy: Date = new Date()): LecturaTags {
