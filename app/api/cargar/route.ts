@@ -18,6 +18,9 @@ const sumarDias = (f: string, d: number) => new Date(Date.parse(`${f}T12:00:00Z`
  * Busca el lead por nombre (ilike). Si hay más de un lead, devuelve error.
  * Con "fecha" (AAAA-MM-DD) usa la agenda de ±3 días de esa fecha; sin fecha, la más reciente.
  * Venta con "crear": true crea el lead y/o la agenda si no existen (pide closer). Con "exacto": true el nombre se busca tal cual.
+ * Tipo "agenda": una llamada agendada a mano (sin GHL). Pide closer, fecha y "hora" (HH:MM); "zona" es el huso
+ * de esa hora (ej. "-06:00" para México), por defecto Argentina. Crea el lead si no existe; si ya hay una
+ * llamada a ±3 días, la reprograma.
  * Un cobro igual (misma agenda, fecha y monto) no se carga dos veces.
  * "fathom_url" guarda el link de la grabación en la llamada (solo eso con tipo "fathom").
  * Tipo "trazabilidad": fathom_url, manychat_url, primer_punto_contacto y plataforma (a los pagos sin plataforma) de una venta ya cargada.
@@ -74,7 +77,8 @@ async function manejarPOST(req: NextRequest) {
   // ilike con comodines escapados: el nombre no puede inyectar patrones
   const patron = nombre.replace(/[\\%_]/g, (c) => `\\${c}`);
 
-  const crear = String(data.crear) === 'true' && data.tipo === 'venta';
+  const esAgenda = data.tipo === 'agenda';
+  const crear = (String(data.crear) === 'true' && data.tipo === 'venta') || esAgenda;
   const fecha = esFecha(data.fecha) ? data.fecha : null;
   if (data.fecha && !fecha) return volver({ error: 'La fecha tiene que ser AAAA-MM-DD' });
   const closerNuevo = CLOSERS_OK.includes(String(data.closer)) ? String(data.closer) : null;
@@ -129,6 +133,29 @@ async function manejarPOST(req: NextRequest) {
     const { data: ult } = await sb.from('agendas').select('*').eq('lead_id', lead.id).eq('ignorada', false).order('fecha_llamada', { ascending: false }).limit(1);
     agenda = ult?.[0];
   }
+  if (esAgenda) {
+    const hora = /^\d{2}:\d{2}$/.test(String(data.hora ?? '')) ? String(data.hora) : null;
+    const zona = data.zona ? (/^[+-]\d{2}:\d{2}$/.test(String(data.zona)) ? String(data.zona) : null) : '-03:00';
+    if (!fecha || !hora) return volver({ error: 'Para agendar hacen falta fecha (AAAA-MM-DD) y hora (HH:MM)' });
+    if (!zona) return volver({ error: 'La zona tiene que ser como -06:00' });
+    const fechaLlamada = new Date(`${fecha}T${hora}:00${zona}`).toISOString();
+    if (agenda) {
+      const { error } = await sb.from('agendas').update({
+        fecha_llamada: fechaLlamada, ...(closerNuevo ? { closer: closerNuevo } : {}), asistio: 'Pendiente',
+        notas: juntarNotas(agenda.notas, notasTxt), editado_por: auth.quien, updated_at: new Date().toISOString(),
+      }).eq('id', agenda.id);
+      if (error) return volver({ error: 'No se pudo reprogramar la llamada.' });
+      return volver({ ok: `${lead.nombre} · llamada reprogramada` });
+    }
+    if (!closerNuevo) return volver({ error: 'Para agendar hace falta el closer' });
+    const { error } = await sb.from('agendas').insert({
+      lead_id: lead.id, closer: closerNuevo, fecha_llamada: fechaLlamada, fecha_agendada: new Date().toISOString(),
+      asistio: 'Pendiente', source: 'manual', notas: notasTxt, editado_por: auth.quien,
+    });
+    if (error) return volver({ error: 'No se pudo agendar la llamada.' });
+    return volver({ ok: `${lead.nombre} · llamada agendada` });
+  }
+
   if (!agenda && crear) {
     if (!closerNuevo || !fecha) return volver({ error: 'Para crear la llamada hacen falta closer y fecha' });
     const { data: nueva, error } = await sb.from('agendas')
