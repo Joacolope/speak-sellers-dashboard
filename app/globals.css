@@ -206,6 +206,9 @@ button:not(:disabled):active, a:active, .chip:active { transform: scale(.97); }
 .h2 { font-size: 24px; line-height: 1.19; }
 .h3 { font-size: 18px; line-height: 1.25; }
 .metric { font-size: 36px; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* En tarjetas angostas (5 por fila, o 2 en el celular) el número se achica para no salirse del cuadro */
+.card:has(> .metric) { container-type: inline-size; }
+.card > .metric { font-size: clamp(20px, 19cqi, 36px); }
 .metric-xl { font-size: clamp(40px, 5vw, 66px); line-height: 0.95; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 /* Caption estilo Ventriloc: PolySans 13px Brass */

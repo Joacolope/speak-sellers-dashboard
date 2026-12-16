@@ -33,12 +33,12 @@ export default function TopNav({ email, rol, puedeCargar }: { email: string; rol
         </Link>
 
         {/* Navigation Pill Container */}
-        <nav className="hidden items-center gap-1 rounded-full bg-[var(--nav-pill)] px-2 py-1.5 xl:flex">
+        <nav className="hidden min-w-0 items-center gap-0.5 rounded-full bg-[var(--nav-pill)] px-1.5 py-1.5 min-[1440px]:flex">
           {SECCIONES.map((s) => (
             <Link
               key={s.href}
               href={`${s.href}${query}`}
-              className={`rounded-full px-3.5 py-1.5 text-[15px] tracking-[-0.02em] [font-family:var(--font-polysans)] ${
+              className={`whitespace-nowrap rounded-full px-3 py-1.5 text-[14px] tracking-[-0.02em] [font-family:var(--font-polysans)] ${
                 activo(s.href) ? 'bg-text text-surface' : 'text-text hover:text-accent'
               }`}
             >
@@ -47,7 +47,7 @@ export default function TopNav({ email, rol, puedeCargar }: { email: string; rol
           ))}
         </nav>
 
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           {rol === 'admin' && (
             <Link href="/conexiones" title="Qué está conectado y qué falta" className={`hidden h-9 items-center rounded-full px-3 text-[13px] lg:flex ${pathname.startsWith('/conexiones') ? 'bg-text text-surface' : 'bg-[var(--nav-pill)] text-text-muted hover:text-text'}`}>
               Conexiones
@@ -69,7 +69,7 @@ export default function TopNav({ email, rol, puedeCargar }: { email: string; rol
           </form>
         </div>
       </div>
-      <nav className="mx-auto flex max-w-[1280px] gap-1 overflow-x-auto px-4 pb-3 xl:hidden">
+      <nav className="mx-auto flex max-w-[1280px] gap-1 overflow-x-auto px-4 pb-3 md:px-8 min-[1440px]:hidden">
         {SECCIONES.map((s) => (
           <Link
             key={s.href}

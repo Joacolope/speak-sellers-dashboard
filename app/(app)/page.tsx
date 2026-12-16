@@ -1,3 +1,4 @@
+import CuantoTarda from '@/components/CuantoTarda';
 import { OBJETIVOS } from '@/lib/cliente';
 import { Suspense } from 'react';
 import Filtros from '@/components/Filtros';
@@ -236,6 +237,10 @@ export default async function Inicio({ searchParams }: { searchParams: SearchPar
         <ChartCard titulo="Cuotas por cobrar" sub="Lo que falta cobrar de ventas en cuotas · el detalle está en Cobranzas" icono={Iconos.cash} color="yellow">
           <CuotasPorCobrar {...cuotas} />
         </ChartCard>
+      </Bloque>
+
+      <Bloque titulo="Time to book y Time to buy" sub="Cuánto tarda un lead desde el primer DM · todo el historial · el detalle está en Contactos">
+        <CuantoTarda agendas={bundle.agendas.filter((a) => f.closer === 'todos' || a.closer === f.closer)} />
       </Bloque>
     </>
   );
