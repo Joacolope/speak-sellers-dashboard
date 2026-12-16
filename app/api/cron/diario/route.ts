@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { refrescarDatos } from '@/lib/data';
 import { supabase, supabaseConfigurado } from '@/lib/supabase';
 import { bearerValido, env } from '@/lib/env';
-import { syncGhl } from '@/lib/sync/ghl';
+import { ghl, syncGhl } from '@/lib/sync/ghl';
 import { accionesMeta, syncMetaAds, syncMetaCampanas } from '@/lib/sync/meta';
 import { comentariosDeUsuario, historialPublicaciones, revisarAutomatizacion, syncIgOrganico } from '@/lib/sync/ig';
 import { CLIENTE } from '@/lib/cliente';
@@ -107,6 +107,26 @@ async function manejarGET(req: NextRequest) {
       hallados.push(...(Array.isArray(uno) ? uno : uno ? [uno] : []));
     }
     return NextResponse.json(hallados.slice(0, 20).map((h) => ({ id: h.id, nombre: h.name, ig: h.ig_username, desde: h.subscribed, tags: (h.tags ?? []).map((t) => t.name) })));
+  }
+  // ?solo=ghldesde completa la fecha de alta en GHL de los leads que no la tienen (solo lee GHL)
+  if (solo === 'ghldesde') {
+    const sb = supabase();
+    const { data: faltan } = await sb.from('leads').select('id, ghl_contact_id').not('ghl_contact_id', 'is', null).is('ghl_desde', null).limit(250);
+    let ok = 0;
+    const fallas: string[] = [];
+    for (const l of faltan ?? []) {
+      try {
+        const c = (await ghl<{ contact: { dateAdded?: string } }>(`/contacts/${l.ghl_contact_id}`)).contact;
+        if (c?.dateAdded) {
+          await sb.from('leads').update({ ghl_desde: c.dateAdded }).eq('id', l.id);
+          ok++;
+        }
+      } catch (e) {
+        fallas.push(String(e).slice(0, 80));
+      }
+      await new Promise((r) => setTimeout(r, 150));
+    }
+    return NextResponse.json({ pendientes: faltan?.length ?? 0, completados: ok, fallas: fallas.length, ejemplo: fallas[0] });
   }
   // ?solo=comentarios&usuario=@alguien[&dias=120] → en qué publicaciones comentó ese usuario, del primero al último (solo lee)
   if (solo === 'comentarios') {

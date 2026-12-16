@@ -59,6 +59,8 @@ interface GhlContact {
   email?: string;
   phone?: string;
   country?: string;
+  /** Cuándo se creó el contacto en GHL */
+  dateAdded?: string;
   tags?: string[];
   customFields?: { id: string; value: unknown }[];
   /** Primera atribución (por dónde llegó) y última (por dónde convirtió) */
@@ -258,6 +260,7 @@ export async function syncGhl(sb: SupabaseClient, dry = false, opciones: { event
           ...(contacto?.phone ? { telefono: contacto.phone } : {}),
           ...(paisPorPrefijo(contacto?.phone) ? { pais: paisPorPrefijo(contacto?.phone) } : {}),
           tags: contacto?.tags ?? [],
+          ...(leido?.dateAdded ? { ghl_desde: leido.dateAdded } : {}),
           etapa_pipeline: etapas.get(ev.contactId) ?? null,
           ...formulario(contacto, nombresCampos),
           ...utms(contacto),

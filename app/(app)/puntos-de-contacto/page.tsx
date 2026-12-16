@@ -12,7 +12,6 @@ import { Iconos } from '@/components/StatCard';
 import { fechaCorta, mesCorto, num, usd } from '@/lib/format';
 import { COLOR_ORIGEN, comoAgendoPorUtm, origenSinUtm } from '@/lib/origen';
 import { clavePieza, leerTags, tagsDeLaVenta, tiempoEntre } from '@/lib/manychat';
-import { enPalabras, velocidadPorOrigen } from '@/lib/velocidad';
 import { esCloser, rangoComisiones, RANGOS, tablaPerfil, type FilaPerfil } from '@/lib/perfil';
 import { pct } from '@/lib/format';
 import { piezasDelLead, primeraYUltima, reelsConDueño, type PiezaDelLead } from '@/lib/recorrido';
@@ -213,7 +212,6 @@ export default async function PuntosDeContacto({ searchParams }: { searchParams:
   }
   // Velocidad del proceso y perfil: con todo el historial cargado, no solo el período del filtro
   const todas = bundle.agendas.filter((a) => f.closer === 'todos' || a.closer === f.closer);
-  const velOrigen = velocidadPorOrigen(todas).filter((o) => o.v.dmAAgenda.n + o.v.agendaALlamada.n + o.v.dmACompra.n > 0);
   const perfilComisiones = tablaPerfil(todas, (a) => rangoComisiones(a.lead?.rango_comisiones), RANGOS);
   const perfilCloser = tablaPerfil(todas, (a) => esCloser(a.lead?.closer_en_actividad));
   const perfilPais = tablaPerfil(todas, (a) => a.lead?.pais);
@@ -234,36 +232,8 @@ export default async function PuntosDeContacto({ searchParams }: { searchParams:
         </Suspense>
       </div>
 
-      <Seccion eyebrow="Proceso de venta · todo el historial" titulo="Time to book y Time to buy" info={<><Def t="Tiempos">son promedios: la suma de lo que tardó cada lead, dividido la cantidad de leads.</Def><Def t="Entre paréntesis">cuántas llamadas tienen ese dato.</Def><Def t="Primer DM">el día en que el contacto se creó en ManyChat. Solo se conoce en los leads con su conversación cargada.</Def><Def t="Fecha de agenda">viene de GoHighLevel.</Def></>}>
-        <CuantoTarda agendas={todas} />
-        {velOrigen.length > 0 && (
-          <div className="card overflow-x-auto !p-0">
-            <table className="table">
-              <thead>
-                <tr>
-                  <th>Origen</th>
-                  <th className="num">Agendas</th>
-                  <th className="num">Ventas</th>
-                  <th className="num">Primer DM → agenda</th>
-                  <th className="num">Agenda → llamada</th>
-                  <th className="num">Primer DM → compra</th>
-                </tr>
-              </thead>
-              <tbody>
-                {velOrigen.map((o) => (
-                  <tr key={o.origen}>
-                    <td><span className="flex items-center gap-2"><span className="dot shrink-0" style={{ background: COLOR_ORIGEN[o.origen] }} />{o.origen}</span></td>
-                    <td className="num">{num(o.agendas)}</td>
-                    <td className="num">{num(o.ventas)}</td>
-                    <td className="num">{enPalabras(o.v.dmAAgenda.promedio)}{o.v.dmAAgenda.n > 0 && <span className="ml-1 text-[12px] text-text-disabled">({o.v.dmAAgenda.n})</span>}</td>
-                    <td className="num">{enPalabras(o.v.agendaALlamada.promedio)}{o.v.agendaALlamada.n > 0 && <span className="ml-1 text-[12px] text-text-disabled">({o.v.agendaALlamada.n})</span>}</td>
-                    <td className="num">{enPalabras(o.v.dmACompra.promedio)}{o.v.dmACompra.n > 0 && <span className="ml-1 text-[12px] text-text-disabled">({o.v.dmACompra.n})</span>}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+      <Seccion eyebrow="Proceso de venta · todo el historial" titulo="Time to book y Time to buy" info={<><Def t="Primer contacto">lo primero entre la alta en ManyChat (su primer DM o el comentario que disparó la respuesta automática) y la alta del contacto en GoHighLevel (registro al webinar o un formulario). Si en GHL lo único que hay es la agenda misma, ese lead no se cuenta.</Def><Def t="Time to book">del primer contacto al día en que agendó su primera llamada. Las reprogramaciones no cuentan.</Def><Def t="Time to buy">del primer contacto a la llamada donde compró.</Def><Def t="Caso típico">la mediana: la mitad tardó menos y la otra mitad más. No se deja arrastrar por los pocos que tardaron un año.</Def><Def t="Entre paréntesis">en cuántos casos se pudo medir.</Def></>}>
+        <CuantoTarda agendas={todas} porOrigen />
       </Seccion>
 
       <div id="inversa" className="scroll-mt-24">

@@ -688,6 +688,9 @@ alter table leads add column if not exists socio_manychat_url text;
 alter table leads add column if not exists socio_manychat_tags text[];
 -- Etiquetas de ManyChat de algo que el lead hizo después de comprar (p. ej. comentó un reel): no cuentan para atribuir la venta.
 alter table leads add column if not exists tags_post_compra text[];
+-- Cuándo se creó el contacto en GoHighLevel (registro al webinar, formulario o primera agenda). Junto con
+-- manychat_desde marca el primer contacto del lead, base de Time to book y Time to buy.
+alter table leads add column if not exists ghl_desde timestamptz;
 alter table leads add column if not exists socio_email text;
 -- El nombre se corrigió a mano (p. ej. GoHighLevel lo trae mal escrito): el sync no lo vuelve a pisar
 alter table leads add column if not exists nombre_fijo boolean not null default false;

@@ -77,6 +77,8 @@ export interface Lead {
   tags_post_compra?: string[] | null;
   /** Primer contacto con la cuenta por DM (alta en ManyChat) */
   manychat_desde?: string | null;
+  /** Alta del contacto en GoHighLevel (registro al webinar, formulario o primera agenda) */
+  ghl_desde?: string | null;
   manychat_ultima?: string | null;
   source: Source;
   notas?: string | null;
