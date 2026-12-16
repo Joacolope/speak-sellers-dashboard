@@ -3,7 +3,7 @@ import { refrescarDatos } from '@/lib/data';
 import { supabase } from '@/lib/supabase';
 import { exigir } from '@/lib/auth';
 
-const CAMPOS = ['pais', 'closer_en_actividad', 'rango_comisiones', 'dato_previo', 'primer_punto_contacto', 'manychat_url', 'fuente', 'seguidor_desde', 'como_agendo', 'recorrido', 'socio_nombre', 'socio_manychat_url', 'socio_email'] as const;
+const CAMPOS = ['pais', 'closer_en_actividad', 'rango_comisiones', 'dato_previo', 'primer_punto_contacto', 'manychat_url', 'fuente', 'seguidor_desde', 'como_agendo', 'recorrido', 'socio_nombre', 'socio_manychat_url', 'socio_email', 'email', 'telefono'] as const;
 const FUENTES = ['Instagram', 'WhatsApp', 'Webinar', 'YouTube', 'Referido', 'Otro'];
 const COMO_AGENDO = ['Setting', 'Link en bio', 'Directo con el closer', 'Webinar', 'Otro'];
 /** Solo links a una conversación de ManyChat (sin parámetros de búsqueda) */
@@ -52,6 +52,8 @@ async function manejarPOST(req: NextRequest) {
         : c === 'fuente' ? (FUENTES.includes(crudo) ? crudo : '')
         : c === 'como_agendo' ? (COMO_AGENDO.includes(crudo) ? crudo : '')
         : c === 'seguidor_desde' ? (/^\d{4}-\d{2}-\d{2}$/.test(crudo) ? crudo : '')
+        : c === 'email' ? (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(crudo) ? crudo.toLowerCase() : '')
+        : c === 'telefono' ? (/^\+?[\d\s()-]{7,20}$/.test(crudo) ? `+${crudo.replace(/\D/g, '')}` : '')
         : crudo;
       // "pisar": true corrige lo que ya estaba (p. ej. el "Social media" genérico que manda GoHighLevel)
       if (v && (item.pisar === true || !(typeof lead[c] === 'string' && (lead[c] as string).trim()))) patch[c] = v;
