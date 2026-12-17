@@ -131,7 +131,7 @@ async function manejarGET(req: NextRequest) {
       const variantes = Array.from(new Set([nombre, palabras.length >= 3 ? `${palabras[0]} ${palabras[1]}` : '', palabras.length >= 2 ? `${palabras[0]} ${palabras[palabras.length - 1]}` : '', palabras[palabras.length - 1]].filter((v) => v && v.length > 2)));
       // Dashboard: todos los leads, por apellido
       const apellido = palabras[palabras.length - 1];
-      const { data: ls } = await sb.from('leads').select('nombre, telefono, email, manychat_url, ghl_contact_id').ilike('nombre', `%${apellido.length > 3 ? apellido.slice(0, -1) : apellido}%`).limit(30);
+      const { data: ls } = await sb.from('leads').select('nombre, telefono, email, manychat_url, ghl_contact_id').ilike('nombre', `%${apellido.replace(/[aeiou]/g, '_')}%`).limit(30);
       const propios = (ls ?? []).filter((l) => coincide(nombre, l.nombre));
       const emails = new Set<string>();
       for (const l of propios) {
@@ -160,12 +160,16 @@ async function manejarGET(req: NextRequest) {
       // GHL: contactos y conversaciones (WhatsApp), por cada variante y por email
       if (loc) {
         for (const q of [...variantes, ...Array.from(emails)]) {
-          const r = await ghl<{ contacts: { firstName?: string; lastName?: string; contactName?: string; phone?: string; email?: string }[] }>('/contacts/', { locationId: loc, query: q, limit: '20' }).catch(() => null);
+          const r = await fetch('https://services.leadconnectorhq.com/contacts/search', {
+            method: 'POST', cache: 'no-store',
+            headers: { Authorization: `Bearer ${process.env.GHL_TOKEN}`, Version: '2021-07-28', Accept: 'application/json', 'Content-Type': 'application/json' },
+            body: JSON.stringify({ locationId: loc, pageLimit: 20, query: q }),
+          }).then(async (x) => (x.ok ? x.json() : (errores.push(`ghl ${x.status} ${(await x.text()).slice(0, 80)}`), null))).catch((e) => (errores.push(String(e).slice(0, 80)), null)) as { contacts?: { firstName?: string; lastName?: string; contactName?: string; phone?: string; email?: string }[] } | null;
           for (const c of r?.contacts ?? []) {
             const n = c.contactName || `${c.firstName ?? ''} ${c.lastName ?? ''}`;
             if (coincide(nombre, n) || (c.email && emails.has(c.email))) add('ghl', n.trim(), c.phone);
           }
-          const cv = await ghl<{ conversations: { fullName?: string; contactName?: string; phone?: string; email?: string }[] }>('/conversations/search', { locationId: loc, query: q, limit: '20' }).catch(() => null);
+          const cv = await ghl<{ conversations: { fullName?: string; contactName?: string; phone?: string; email?: string }[] }>('/conversations/search', { locationId: loc, query: q, limit: '20' }).catch((e) => (errores.push(String(e).slice(0, 80)), null));
           for (const c of cv?.conversations ?? []) {
             const n = c.fullName || c.contactName || '';
             if (coincide(nombre, n) || (c.email && emails.has(c.email))) add('ghl-chat', n.trim(), c.phone);
@@ -175,7 +179,7 @@ async function manejarGET(req: NextRequest) {
       }
       salida.push({ nombre, hallados });
     }
-    return NextResponse.json(salida);
+    return NextResponse.json({ salida, errores: Array.from(new Set(errores)).slice(0, 5) });
   }
   // ?solo=ghldesde completa la fecha de alta en GHL de los leads que no la tienen (solo lee GHL)
   if (solo === 'ghldesde') {
