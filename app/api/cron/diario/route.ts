@@ -5,7 +5,7 @@ import { bearerValido, env } from '@/lib/env';
 import { ghl, syncGhl } from '@/lib/sync/ghl';
 import { accionesMeta, syncMetaAds, syncMetaCampanas } from '@/lib/sync/meta';
 import { comentariosDeUsuario, historialPublicaciones, revisarAutomatizacion, syncIgOrganico } from '@/lib/sync/ig';
-import { CLIENTE } from '@/lib/cliente';
+import { CLIENTE, ids } from '@/lib/cliente';
 import { manychat, syncManychat } from '@/lib/sync/manychat';
 import { vencimientoMeta } from '@/lib/sync/vencimiento';
 import { permisosMeta, syncTiempoRespuesta } from '@/lib/sync/respuesta';
@@ -107,6 +107,75 @@ async function manejarGET(req: NextRequest) {
       hallados.push(...(Array.isArray(uno) ? uno : uno ? [uno] : []));
     }
     return NextResponse.json(hallados.slice(0, 20).map((h) => ({ id: h.id, nombre: h.name, ig: h.ig_username, desde: h.subscribed, tags: (h.tags ?? []).map((t) => t.name) })));
+  }
+  // ?solo=telefonos&nombres=Ana Pérez|Juan Gómez → busca el teléfono de cada uno en el dashboard, ManyChat y GHL (solo lee)
+  if (solo === 'telefonos') {
+    const nombres = (req.nextUrl.searchParams.get('nombres') ?? '').split('|').map((n) => n.trim()).filter(Boolean).slice(0, 40);
+    const norm = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+    const digitos = (t?: string | null) => { const d = (t ?? '').replace(/\D/g, ''); return d.length >= 7 ? `+${d}` : null; };
+    const loc = ids.ghlLocation() ?? '';
+    type Hall = { fuente: string; nombre: string; tel: string };
+    type Sub = { id: string; name?: string | null; phone?: string | null; whatsapp_phone?: string | null; ig_username?: string | null };
+    const coincide = (buscado: string, hallado: string) => {
+      const b = norm(buscado).split(' ').filter((x) => x.length > 2);
+      const h = norm(hallado).split(' ');
+      if (!b.length) return false;
+      const ok = b.filter((x) => h.some((y) => y === x || (x.length > 3 && (y.startsWith(x) || x.startsWith(y)))));
+      return b.length === 1 ? ok.length === 1 : ok.length >= 2;
+    };
+    const salida: { nombre: string; hallados: Hall[] }[] = [];
+    for (const nombre of nombres) {
+      const hallados: Hall[] = [];
+      const add = (fuente: string, n: string, t?: string | null) => { const tel = digitos(t); if (tel && !hallados.some((x) => x.tel === tel)) hallados.push({ fuente, nombre: n, tel }); };
+      const palabras = norm(nombre).split(' ');
+      const variantes = Array.from(new Set([nombre, palabras.length >= 3 ? `${palabras[0]} ${palabras[1]}` : '', palabras.length >= 2 ? `${palabras[0]} ${palabras[palabras.length - 1]}` : '', palabras[palabras.length - 1]].filter((v) => v && v.length > 2)));
+      // Dashboard: todos los leads, por apellido
+      const apellido = palabras[palabras.length - 1];
+      const { data: ls } = await sb.from('leads').select('nombre, telefono, email, manychat_url, ghl_contact_id').ilike('nombre', `%${apellido.length > 3 ? apellido.slice(0, -1) : apellido}%`).limit(30);
+      const propios = (ls ?? []).filter((l) => coincide(nombre, l.nombre));
+      const emails = new Set<string>();
+      for (const l of propios) {
+        add('dashboard', l.nombre, l.telefono);
+        if (l.email) emails.add(l.email);
+        const mc = /\/chat\/(\d+)/.exec(l.manychat_url ?? '')?.[1];
+        if (mc) {
+          const i = await manychat<Sub>('/fb/subscriber/getInfo', { subscriber_id: mc }).catch(() => null);
+          if (i) { add('manychat', i.name ?? l.nombre, i.whatsapp_phone); add('manychat', i.name ?? l.nombre, i.phone); }
+        }
+        if (l.ghl_contact_id) {
+          const c = await ghl<{ contact: { firstName?: string; lastName?: string; phone?: string } }>(`/contacts/${l.ghl_contact_id}`).catch(() => null);
+          if (c?.contact) add('ghl', `${c.contact.firstName ?? ''} ${c.contact.lastName ?? ''}`.trim(), c.contact.phone);
+        }
+      }
+      // ManyChat por nombre
+      for (const v of variantes.filter((x) => x.includes(' '))) {
+        const subs = (await manychat<Sub[]>('/fb/subscriber/findByName', { name: v }).catch(() => [] as Sub[])) ?? [];
+        for (const sub of subs.filter((x) => coincide(nombre, x.name ?? ''))) { add('manychat', sub.name ?? '', sub.whatsapp_phone); add('manychat', sub.name ?? '', sub.phone); }
+        await new Promise((r) => setTimeout(r, 120));
+      }
+      for (const e of Array.from(emails)) {
+        const uno = await manychat<Sub | Sub[] | null>('/fb/subscriber/findBySystemField', { email: e }).catch(() => null);
+        for (const sub of Array.isArray(uno) ? uno : uno ? [uno] : []) { add('manychat', sub.name ?? '', sub.whatsapp_phone); add('manychat', sub.name ?? '', sub.phone); }
+      }
+      // GHL: contactos y conversaciones (WhatsApp), por cada variante y por email
+      if (loc) {
+        for (const q of [...variantes, ...Array.from(emails)]) {
+          const r = await ghl<{ contacts: { firstName?: string; lastName?: string; contactName?: string; phone?: string; email?: string }[] }>('/contacts/', { locationId: loc, query: q, limit: '20' }).catch(() => null);
+          for (const c of r?.contacts ?? []) {
+            const n = c.contactName || `${c.firstName ?? ''} ${c.lastName ?? ''}`;
+            if (coincide(nombre, n) || (c.email && emails.has(c.email))) add('ghl', n.trim(), c.phone);
+          }
+          const cv = await ghl<{ conversations: { fullName?: string; contactName?: string; phone?: string; email?: string }[] }>('/conversations/search', { locationId: loc, query: q, limit: '20' }).catch(() => null);
+          for (const c of cv?.conversations ?? []) {
+            const n = c.fullName || c.contactName || '';
+            if (coincide(nombre, n) || (c.email && emails.has(c.email))) add('ghl-chat', n.trim(), c.phone);
+          }
+          await new Promise((r) => setTimeout(r, 150));
+        }
+      }
+      salida.push({ nombre, hallados });
+    }
+    return NextResponse.json(salida);
   }
   // ?solo=ghldesde completa la fecha de alta en GHL de los leads que no la tienen (solo lee GHL)
   if (solo === 'ghldesde') {
