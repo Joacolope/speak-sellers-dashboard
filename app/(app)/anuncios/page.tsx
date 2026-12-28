@@ -10,6 +10,7 @@ import { mesesDisponibles, enPeriodo } from '@/lib/metrics';
 import { fechaCorta, fechaHora, hoyAR, mesAnterior, mesCorto, mesDe, num, pct, usd } from '@/lib/format';
 import type { CampanaMeta } from '@/lib/types';
 import { proximoWebinar, resumenWebinars, totalWebinars } from '@/lib/webinars';
+import { cac, costoAgenda, ltvCac, mer, rentabilidad, rentabilidadHistorica, roas, roasReal, ticket } from '@/lib/rentabilidadAds';
 
 function Dato({ valor, label, sub, ayuda }: { valor: string; label: string; sub?: ReactNode; ayuda?: string }) {
   return (
@@ -106,6 +107,11 @@ export default async function Anuncios({ searchParams }: { searchParams: SearchP
   const editor = puede(await getSesion(), 'editor');
   const cruce = cruzarAngulos(bundle);
   const angulosWebinar = rankingAngulos(bundle.angulos.filter((a) => a.canal === 'webinar'), cruce);
+  const rp = rentabilidad(bundle, f);
+  const rpAnt = rentabilidad(bundle, fp);
+  const historico = rentabilidadHistorica(bundle, f);
+  const ht = historico.total;
+  const x = (v: number | null) => (v === null ? '—' : `${num(v, 2)}x`);
 
   return (
     <>
@@ -128,6 +134,94 @@ export default async function Anuncios({ searchParams }: { searchParams: SearchP
           <Dato valor={usd(fmInv, 2)} label="Orgánico · Follow Me Ads" sub={fmInv + webTotalMes ? `${pct(fmInv / (fmInv + webTotalMes))} del total` : undefined} />
           <Dato valor={usd(webTotalMes, 2)} label="Webinar" sub={fmInv + webTotalMes ? `${pct(webTotalMes / (fmInv + webTotalMes))} del total` : undefined} />
         </div>
+      </Seccion>
+
+      <Seccion
+        eyebrow="Rentabilidad de los anuncios"
+        titulo="Cuánto cuesta conseguir un cliente"
+        info={<>
+          <Def t="CAC">inversión total en anuncios dividido las ventas nuevas del período (todas las ventas, no solo las que vinieron por anuncios). Es el costo de adquisición combinado.</Def>
+          <Def t="Costo por agenda">inversión dividido las llamadas agendadas del período.</Def>
+          <Def t="ROAS">lo cobrado de ventas nuevas en el período, dividido la inversión. 2x = por cada dólar en anuncios entraron dos.</Def>
+          <Def t="Facturación / inversión">todo lo que entró en el período (incluye cuotas viejas y renovaciones) dividido la inversión.</Def>
+          <Def t="Ticket / CAC">cuánto vale una venta comparado con lo que costó conseguirla. Arriba de 3x es sano.</Def>
+          <Def t="Ojo con el webinar">la plata se invierte antes del vivo y las ventas llegan después, a veces el mes siguiente. Por eso conviene mirar el acumulado.</Def>
+        </>}
+      >
+        <div className="grid grid-cols-2 gap-5 md:grid-cols-3 lg:grid-cols-4">
+          <Dato valor={u2(cac(rp))} label="CAC" ayuda="Inversión / ventas nuevas" sub={<>{num(rp.ventas)} ventas nuevas · <Delta actual={cac(rp)} antes={cac(rpAnt)} mes={mp} menosEsMejor /></>} />
+          <Dato valor={u2(costoAgenda(rp))} label="Costo por agenda" ayuda="Inversión / agendas" sub={<>{num(rp.agendas)} agendas · <Delta actual={costoAgenda(rp)} antes={costoAgenda(rpAnt)} mes={mp} menosEsMejor /></>} />
+          <Dato valor={x(roas(rp))} label="ROAS" ayuda="Cobrado de ventas nuevas / inversión" sub={<>{usd(rp.frontEnd)} cobrado de ventas nuevas</>} />
+          <Dato valor={x(mer(rp))} label="Facturación / inversión" ayuda="Todo lo cobrado en el período / inversión" sub={<>{usd(rp.facturacion)} facturado</>} />
+          <Dato valor={rp.ventasWebinar ? u2(rp.invWebinar / rp.ventasWebinar) : '—'} label="CAC webinar" ayuda="Inversión en webinar / ventas de leads del webinar" sub={`${num(rp.ventasWebinar)} ventas del webinar`} />
+          <Dato valor={rp.ventasOrganico ? u2(rp.invFollowMe / rp.ventasOrganico) : '—'} label="CAC orgánico" ayuda="Inversión en Follow Me Ads / ventas del funnel orgánico" sub={`${num(rp.ventasOrganico)} ventas del orgánico`} />
+          <Dato valor={u2(ticket(rp))} label="Ticket promedio" ayuda="Valor de las ventas nuevas / cantidad" sub={`${usd(rp.vendido)} vendido`} />
+          <Dato valor={x(ltvCac(rp))} label="Ticket / CAC" ayuda="Cuántas veces vale una venta lo que costó conseguirla" />
+        </div>
+      </Seccion>
+
+      <Seccion
+        eyebrow="Acumulado"
+        titulo={historico.meses.length ? `Desde ${historico.meses[0].label.toLowerCase()} hasta hoy` : 'Desde que hay anuncios'}
+        info={<>
+          <Def>Suma todos los meses con anuncios, hasta el mes elegido.</Def>
+          <Def t="Cobrado de esos clientes">todo lo que pagaron hasta hoy los clientes que compraron en esos meses (incluye cuotas posteriores), menos reembolsos.</Def>
+          <Def t="ROAS real">cobrado de esos clientes / inversión total.</Def>
+        </>}
+      >
+        {historico.meses.length ? (
+          <>
+            <div className="grid grid-cols-2 gap-5 md:grid-cols-3 lg:grid-cols-4">
+              <Dato valor={usd(ht.inversion, 2)} label="Invertido en total" sub={`Follow Me ${usd(ht.invFollowMe)} · Webinar ${usd(ht.invWebinar)}`} />
+              <Dato valor={u2(cac(ht))} label="CAC acumulado" sub={`${num(ht.ventas)} ventas nuevas · ${num(ht.agendas)} agendas`} />
+              <Dato valor={usd(ht.cobradoClientes)} label="Cobrado de esos clientes" sub={`${usd(ht.vendido)} vendido · ${usd(Math.max(0, ht.vendido - ht.cobradoClientes))} por cobrar`} />
+              <Dato valor={x(roasReal(ht))} label="ROAS real" ayuda="Cobrado de los clientes de esos meses / inversión total" sub={<>Ganancia sobre anuncios: <span className={ht.cobradoClientes >= ht.inversion ? 'ok' : 'bad'}>{usd(ht.cobradoClientes - ht.inversion)}</span></>} />
+            </div>
+            <div className="card overflow-x-auto !p-0">
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th>Mes</th>
+                    <th className="num">Inversión</th>
+                    <th className="num">Agendas</th>
+                    <th className="num">Costo / agenda</th>
+                    <th className="num">Ventas</th>
+                    <th className="num">CAC</th>
+                    <th className="num">Vendido</th>
+                    <th className="num">Cobrado de esos clientes</th>
+                    <th className="num">ROAS real</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {[...historico.meses].reverse().map((r) => (
+                    <tr key={r.mes}>
+                      <td>{r.label}</td>
+                      <td className="num">{usd(r.inversion, 2)}</td>
+                      <td className="num">{num(r.agendas)}</td>
+                      <td className="num">{u2(costoAgenda(r))}</td>
+                      <td className="num">{num(r.ventas)}</td>
+                      <td className="num">{u2(cac(r))}</td>
+                      <td className="num">{usd(r.vendido)}</td>
+                      <td className="num">{usd(r.cobradoClientes)}</td>
+                      <td className="num">{x(roasReal(r))}</td>
+                    </tr>
+                  ))}
+                  <tr className="font-medium">
+                    <td>Total</td>
+                    <td className="num">{usd(ht.inversion, 2)}</td>
+                    <td className="num">{num(ht.agendas)}</td>
+                    <td className="num">{u2(costoAgenda(ht))}</td>
+                    <td className="num">{num(ht.ventas)}</td>
+                    <td className="num">{u2(cac(ht))}</td>
+                    <td className="num">{usd(ht.vendido)}</td>
+                    <td className="num">{usd(ht.cobradoClientes)}</td>
+                    <td className="num">{x(roasReal(ht))}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </>
+        ) : <Vacio texto="Todavía no hay inversión en anuncios cargada." />}
       </Seccion>
 
       <Seccion
